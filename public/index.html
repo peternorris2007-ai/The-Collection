@@ -278,6 +278,9 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .example b{color:var(--cream);font-weight:600}
 .datarow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .danger-note{color:var(--bad)}
+.pair{margin-top:14px;border:1px solid var(--gold-lo);background:var(--teal-1);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.pair .kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.pair .code{font-family:var(--serif);font-size:40px;letter-spacing:.12em;color:var(--gold-hi);line-height:1.1}
 @media (max-width:860px){ main{padding-top:calc(20px + env(safe-area-inset-top,0px))} }
 </style>
 </head>
@@ -346,6 +349,8 @@ Château Musar,Rouge,2015,Bekaa Valley,Lebanon,Red Wine,Lebanese Red,2,48,4.2,Ne
 Delaire Graff,Banghoek Reserve Chardonnay,2022,Stellenbosch,South Africa,White Wine,South African Chardonnay,4,495,4.1,,2024-01-27,https://www.vivino.com/
 Krone,Night Nectar Demi-Sec,,Tulbagh,South Africa,Sparkling,South African Cap Classique,6,240,3.9,Great for Sunday lunch,2025-02-14,https://www.vivino.com/`;
 let nextId = 100;
+// Ids must stay unique when two devices add bottles while offline, so they are based on the time, not a counter
+let _lastId=0; const newId=()=>{ let n=Date.now()*1000+Math.floor(Math.random()*1000); if(n<=_lastId) n=_lastId+1; _lastId=n; return n; };
 
 // Example spirits. Not anyone's real bottles.
 let spirits = [
@@ -471,7 +476,7 @@ function spiritAdd(){
   bindCam(layer,'sa',src=>{ photos.push(src); $('#sa-pv').innerHTML=`<img src="${photos[0]}" alt="Preview">`; });
   $('#saf').addEventListener('submit',e=>{ e.preventDefault(); const v=k=>$('#sa-'+k).value.trim();
     if(!v('house')||!v('name')){ const er=$('#sa-err'); er.hidden=false; er.textContent='Add the house and the name, then try again.'; return; }
-    spirits.unshift({id:nextId++,cellar:v('cellar'),cat,house:esc(v('house')),name:v('name'),age:v('age')||'Not stated',cask:v('cask')||'Not recorded',abv:+v('abv')||40,bottled:+v('bottled')||null,region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(1,+v('qty')||1),open:[],price:+v('price')||0,cur:v('cur'),bought:new Date().toISOString().slice(0,10),supplier:'Not recorded',shelf:v('shelf')||'Not recorded',notes:[],photos});
+    spirits.unshift({id:newId(),cellar:v('cellar'),cat,house:esc(v('house')),name:v('name'),age:v('age')||'Not stated',cask:v('cask')||'Not recorded',abv:+v('abv')||40,bottled:+v('bottled')||null,region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(1,+v('qty')||1),open:[],price:+v('price')||0,cur:v('cur'),bought:new Date().toISOString().slice(0,10),supplier:'Not recorded',shelf:v('shelf')||'Not recorded',notes:[],photos});
     close(); spFilter='All'; render(); toast('Added to the collection'); });
 }
 
@@ -681,6 +686,7 @@ let ai = {on:false, key:''}; // AI label reading arrives in a later update; off 
 const AI_DEMO = {producer:'Kanonkop',name:'Paul Sauer',vintage:2020,colour:'Red',grapes:'Cabernet Sauvignon, Cabernet Franc, Merlot',region:'Stellenbosch',country:'South Africa',size:'750 ml',from:2027,to:2042,web:'https://www.kanonkop.co.za'};
 function settings(){
   return `${head('Settings','Settings','')}
+  ${syncPanel()}
   ${dataPanel()}
   <section class="panel"><div class="setrow"><div style="min-width:0"><h3>AI label reading <span class="soon">Coming soon</span></h3><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0;max-width:60ch">Take a photo of a label and the app fills in the producer, wine, vintage, region, grapes and style, plus a suggested drinking window. You check the details before saving. It will use your own Anthropic account, so each photo costs a small fee on your account. Until it arrives, photos are kept and the details are typed in.</p></div>
   <button type="button" class="switch" role="switch" aria-checked="false" aria-disabled="true" disabled aria-label="AI label reading, coming soon"><i></i></button></div></section>
@@ -739,7 +745,7 @@ function rackEditor(id, cellarId){
   $('#rf').addEventListener('input',draw); $('#rf').addEventListener('change',draw);
   layer.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{ d.type=b.dataset.kind; layer.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('#r-grid').hidden=d.type==='bin'; $('#r-bin').hidden=d.type!=='bin'; draw(); }));
   layer.querySelectorAll('[data-for]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.for; d.for=d.for.includes(k)?d.for.filter(x=>x!==k):d.for.concat(k); if(!d.for.length) d.for=[k]; b.setAttribute('aria-pressed',d.for.includes(k)); layer.querySelectorAll('[data-for]').forEach(x=>x.setAttribute('aria-pressed',d.for.includes(x.dataset.for))); }));
-  const toBox=(list)=>{ if(!list.length) return null; const box=Math.max(0,...wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))+1; BOXES[box]=`From ${d.label} · needs a spot`; list.forEach(([w,n])=>{ if(n>=w.qty){ w.loc={type:'box',box}; w.cellar=d.cellar; } else { w.qty-=n; wines.push({...w,id:nextId++,qty:n,loc:{type:'box',box},notes:[],photos:w.photos}); } }); return box; };
+  const toBox=(list)=>{ if(!list.length) return null; const box=Math.max(0,...wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))+1; BOXES[box]=`From ${d.label} · needs a spot`; list.forEach(([w,n])=>{ if(n>=w.qty){ w.loc={type:'box',box}; w.cellar=d.cellar; } else { w.qty-=n; wines.push({...w,id:newId(),qty:n,loc:{type:'box',box},notes:[],photos:w.photos}); } }); return box; };
   $('#rf').addEventListener('submit',e=>{ e.preventDefault(); const {over,ids}=draw(); const moved=toBox(ids.map(i=>[wines.find(w=>w.id===+i),over[i]]));
     if(old) Object.assign(old,d); else RACKS.push(d);
     wines.forEach(w=>{ if(w.loc.type==='rack'&&w.loc.rack===rid) w.cellar=d.cellar; });
@@ -756,7 +762,7 @@ function bindBrand(){ const n=$('#b-name'); if(!n) return; let letterTouched=bra
   $('#b-save').addEventListener('click',()=>{ brand={name:n.value.trim()||'The Collection',sub:$('#b-sub').value.trim(),letter:($('#b-letter').value.trim()||autoLetter(n.value)).toUpperCase()}; try{localStorage.setItem('tc-brand',JSON.stringify(brand))}catch(e){} applyBrand(); render(); toast('Name saved'); });
   $('#b-reset').addEventListener('click',()=>{ n.value='The Collection'; $('#b-sub').value="Paul's private wine cellar"; $('#b-letter').value='C'; letterTouched=false; prev(); });
   prev(); }
-function bindSettings(){ bindBrand(); bindData(); const sw=$('#ai-sw'); if(!sw) return;
+function bindSettings(){ bindBrand(); bindData(); bindSync(); const sw=$('#ai-sw'); if(!sw) return;
   sw.addEventListener('click',()=>{ ai.on=!ai.on; try{localStorage.setItem('tc-ai',ai.on?'on':'off')}catch(e){} sw.setAttribute('aria-checked',ai.on); $('#ai-key').hidden=!ai.on; toast(ai.on?'AI label reading is on':'AI label reading is off'); });
   $('#ai-test').addEventListener('click',()=>{ ai.key=''; $('#f-key').value=''; $('#ai-msg').textContent='Connected. Label reading is ready.'; });
 }
@@ -841,7 +847,7 @@ function fromVivino(text){ const rows=parseCSV(text); if(rows.length<2) return [
 function showVivino(list){ const out=$('#viv-out'); if(!list.length){ out.innerHTML='<p class="note" style="color:var(--bad)">That file has no wines we could read. Check it is the cellar or wine list file from Vivino.</p>'; return; }
   const n=list.reduce((a,w)=>a+w.qty,0); const box=Math.max(0,...wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))+1;
   out.innerHTML=`<div class="vtable"><table><thead><tr><th>Wine</th><th>Style</th><th>Region</th><th class="num">Bottles</th><th class="num">Vivino score</th></tr></thead><tbody>${list.map(w=>`<tr><td><b>${esc(w.producer)}</b> ${esc(w.name)} ${w.vintage||'NV'}</td><td>${w.colour}</td><td>${esc(w.region)}, ${esc(w.country)}</td><td class="num">${w.qty}</td><td class="num">${w.notes[0]&&w.notes[0].score!=='–'?w.notes[0].score+'/100':'–'}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin:0">${list.length} wines, ${n} bottles. They will go into Box ${box} in the ${cname(state.cellar==='all'?'home':state.cellar).toLowerCase()} until you place them. Drinking windows are a first guess from the vintage; check them later.</p><div class="actions"><button type="button" class="btn solid" id="viv-go">Import ${n} bottles</button></div>`;
-  $('#viv-go').addEventListener('click',()=>{ const vc=state.cellar==='all'?'home':state.cellar; list.forEach(w=>{ w.id=nextId++; w.cellar=vc; w.loc={type:'box',box}; w.photos=[]; wines.push(w); }); BOXES[box]='Imported from Vivino · needs a spot'; state.cellar=vc; go('map'); toast(`Imported ${n} bottles into Box ${box}`); }); }
+  $('#viv-go').addEventListener('click',()=>{ const vc=state.cellar==='all'?'home':state.cellar; list.forEach(w=>{ w.id=newId(); w.cellar=vc; w.loc={type:'box',box}; w.photos=[]; wines.push(w); }); BOXES[box]='Imported from Vivino · needs a spot'; state.cellar=vc; go('map'); toast(`Imported ${n} bottles into Box ${box}`); }); }
 function bindAdd(){
   const vf=$('#viv-file'); if(vf){ vf.addEventListener('change',e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>showVivino(fromVivino(rd.result)); rd.readAsText(file); e.target.value=''; }); $('#viv-sample').addEventListener('click',()=>showVivino(fromVivino(VIVINO_SAMPLE))); }
   const f=$('#addf'); if(!f) return;
@@ -865,7 +871,7 @@ function bindAdd(){
     if(!v('producer')||!v('name')){ const er=$('#err'); er.hidden=false; er.textContent='Add the producer and the wine name, then try again.'; return; }
     const loc = draft.locType==='rack' ? {type:'rack',rack:v('rack'),row:+v('row')||1,slot:+v('slot')||1} : {type:'box',box:+v('box')||1};
     if(loc.type==='box' && v('boxwhere')) BOXES[loc.box]=v('boxwhere');
-    const w={id:nextId++,cellar:v('cellar'),producer:v('producer'),name:v('name'),vintage:+v('vintage')||null,colour:draft.colour,grapes:v('grapes')||'Not recorded',region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(1,+v('qty')||1),price:+v('price')||0,cur:v('cur'),bought:v('date'),supplier:v('supplier')||'Not recorded',from:+v('from')||YEAR,to:+v('to')||YEAR+5,loc,notes:[],photos:draft.photos.slice(),web:v('web')};
+    const w={id:newId(),cellar:v('cellar'),producer:v('producer'),name:v('name'),vintage:+v('vintage')||null,colour:draft.colour,grapes:v('grapes')||'Not recorded',region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(1,+v('qty')||1),price:+v('price')||0,cur:v('cur'),bought:v('date'),supplier:v('supplier')||'Not recorded',from:+v('from')||YEAR,to:+v('to')||YEAR+5,loc,notes:[],photos:draft.photos.slice(),web:v('web')};
     wines.unshift(w); draft={colour:'Red',locType:'rack',cur:'ZAR',photos:[]};
     state.filter='All'; state.q=''; go('cellar'); toast(`Added ${w.qty} × ${w.producer} ${w.name}`); });
 }
@@ -962,11 +968,11 @@ function applySnapshot(d){
 }
 let saveTimer=null, saveFailed=false;
 function saveSoon(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveNow,400); }
-async function saveNow(){ clearTimeout(saveTimer); try{ const d=snapshot(); await dbPut(KEY,d); meta.savedAt=d.savedAt; saveFailed=false; }catch(e){ if(!saveFailed){ saveFailed=true; _toast('Could not save on this device. Please make a backup.'); } } }
+async function saveNow(){ clearTimeout(saveTimer); try{ const d=snapshot(); await dbPut(KEY,d); meta.savedAt=d.savedAt; saveFailed=false; if(!applying) syncSoon(); }catch(e){ if(!saveFailed){ saveFailed=true; _toast('Could not save on this device. Please make a backup.'); } } }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveNow(); });
 window.addEventListener('pagehide',saveNow);
 // Save after every change: changes always end in a redraw or a confirmation message
-const _render=render; render=function(k){ _render(k); exampleNote(); saveSoon(); };
+const _render=render; render=function(k){ needRender=false; _render(k); exampleNote(); saveSoon(); };
 const _toast=toast; toast=function(m){ _toast(m); saveSoon(); };
 function exampleNote(){ if(!meta.example||state.view!=='cellar') return; const v=$('#main .view'); if(!v||$('#ex-note')) return;
   const n=document.createElement('div'); n.className='example'; n.id='ex-note';
@@ -976,7 +982,7 @@ function exampleNote(){ if(!meta.example||state.view!=='cellar') return; const v
 
 function dataPanel(){
   const n=wines.reduce((a,w)=>a+w.qty,0)+spirits.reduce((a,x)=>a+x.qty,0);
-  return `<section class="panel"><h3>Your cellar data</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Everything is saved on this device, and works with no signal. ${n} bottles are saved here${meta.savedAt?`, last saved ${new Date(meta.savedAt).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}. Make a backup now and then, and keep it somewhere safe such as iCloud Drive. Keeping your devices in step automatically comes in a later update.</p>
+  return `<section class="panel"><h3>Your cellar data</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Everything is saved on this device, and works with no signal. ${n} bottles are saved here${meta.savedAt?`, last saved ${new Date(meta.savedAt).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}. Make a backup now and then, and keep it somewhere safe such as iCloud Drive. </p>
   <div class="datarow"><button type="button" class="btn solid" id="d-backup">Make a backup</button><label class="btn" for="d-restore">Restore a backup</label><input id="d-restore" class="vh" type="file" accept=".json,application/json"><button type="button" class="btn ghost danger" id="d-fresh">${meta.example?'Start fresh':'Clear all bottles'}</button></div>
   <p class="note" id="d-msg" aria-live="polite" style="margin:10px 0 0"></p></section>`;
 }
@@ -988,13 +994,136 @@ function bindData(){ const b=$('#d-backup'); if(!b) return; let armed=false;
     r.onload=async()=>{ let d; try{ d=JSON.parse(r.result); if(d.app!=='the-collection') throw 0; applySnapshot(d); }catch(err){ $('#d-msg').innerHTML='<span class="danger-note">That file is not a backup from this app, so nothing was changed.</span>'; return; }
       await saveNow(); render(); toast(`Backup restored: ${wines.length} wines, ${spirits.length} spirits`); };
     r.readAsText(f); });
-  const fr=$('#d-fresh'); fr.addEventListener('click',async()=>{ if(!armed){ armed=true; fr.textContent=meta.example?'Tap again to clear the example bottles':'Tap again to delete every bottle'; $('#d-msg').textContent=meta.example?'Your cellars, racks and name stay, so you can change them to match yours.':'This cannot be undone unless you have a backup.'; return; }
+  const fr=$('#d-fresh'); fr.addEventListener('click',async()=>{ if(!armed){ armed=true; fr.textContent=meta.example?'Tap again to clear the example bottles':sync.token?'Tap again to delete every bottle on all your devices':'Tap again to delete every bottle'; $('#d-msg').textContent=meta.example?'Your cellars, racks and name stay, so you can change them to match yours.':'This cannot be undone unless you have a backup.'; return; }
     wines=[]; spirits=[]; Object.keys(BOXES).forEach(k=>delete BOXES[k]); meta.example=false; await saveNow(); render(); toast('Ready for your own bottles'); });
 }
+// ---- Keeping devices in step ----
+// Each record (a wine, spirit, rack, cellar, box, the name) is sent to the sync service when it changes.
+// Photos are sent once each, by the hash of their content. If two devices change the same record,
+// the last one to sync wins. Nothing here runs until the device is connected in Settings.
+let sync={token:null,device:null,name:'',cursor:0,hashes:{},last:null,error:''};
+let syncing=false, syncAgain=false, syncTimer=null, applying=false, pairCode=null, needRender=false;
+const SYNC_KEY='sync';
+const cyrb=s=>{ let h1=0xdeadbeef,h2=0x41c6ce57; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); } h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909); return (4294967296*(2097151&h2)+(h1>>>0)).toString(36); };
+const photoHash=new Map(), photoData=new Map();
+async function sha(s){ if(photoHash.has(s)) return photoHash.get(s); const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)); const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); photoHash.set(s,h); photoData.set(h,s); return h; }
+// Swap photos for references, so a record stays small
+async function toRefs(v,out){ if(typeof v==='string') return v.startsWith('data:image/')?'ph:'+(out.push(v),await sha(v)):v;
+  if(Array.isArray(v)){ const a=[]; for(const x of v) a.push(await toRefs(x,out)); return a; }
+  if(v&&typeof v==='object'){ const o={}; for(const k of Object.keys(v)) o[k]=await toRefs(v[k],out); return o; } return v; }
+const refsIn=(v,set=new Set())=>{ if(typeof v==='string'){ if(/^ph:[a-f0-9]{64}$/.test(v)) set.add(v.slice(3)); } else if(v&&typeof v==='object') Object.values(v).forEach(x=>refsIn(x,set)); return set; };
+function fromRefs(v){ if(typeof v==='string') return /^ph:[a-f0-9]{64}$/.test(v)?(photoData.get(v.slice(3))||''):v;
+  if(Array.isArray(v)) return v.map(fromRefs).filter(x=>x!==''); if(v&&typeof v==='object'){ const o={}; for(const k of Object.keys(v)) o[k]=fromRefs(v[k]); return o; } return v; }
+async function localDocs(){
+  const list=[...wines.map(w=>['wine',w.id,w]),...spirits.map(x=>['spirit',x.id,x]),...RACKS.map(r=>['rack',r.id,r]),...CELLARS.map(c=>['cellar',c.id,c]),...Object.keys(BOXES).map(k=>['box',k,{label:BOXES[k]}]),['brand','brand',brand]];
+  const docs=new Map();
+  for(const [kind,id,obj] of list){ const photos=[]; const data=await toRefs(JSON.parse(JSON.stringify(obj)),photos); docs.set(kind+':'+id,{kind,id:String(id),data,h:cyrb(JSON.stringify(data)),photos}); }
+  return docs;
+}
+async function api(path,opts={}){
+  const r=await fetch(path,{method:opts.method||'GET',headers:{...(sync.token?{authorization:'Bearer '+sync.token}:{}),...(opts.body&&typeof opts.body!=='string'?{'content-type':'application/json'}:{})},body:opts.body===undefined?undefined:(typeof opts.body==='string'?opts.body:JSON.stringify(opts.body))});
+  if(r.status===401&&sync.token){ await forgetDevice('This device was disconnected. Connect it again in Settings.'); throw new Error('disconnected'); }
+  const t=await r.text(); let j; try{ j=JSON.parse(t); }catch(e){ j=t; }
+  if(!r.ok) throw new Error((j&&j.error)||'The sync service did not answer.');
+  return j;
+}
+async function saveSync(){ try{ await dbPut(SYNC_KEY,sync); }catch(e){} }
+function syncSoon(ms=2500){ if(!sync.token) return; clearTimeout(syncTimer); syncTimer=setTimeout(syncNow,ms); }
+function applyDoc(kind,id,data){
+  const byId=(arr)=>arr.findIndex(x=>String(x.id)===id);
+  if(kind==='wine'||kind==='spirit'){ let arr=kind==='wine'?wines:spirits; const i=byId(arr);
+    if(data===null){ if(i>=0) arr.splice(i,1); } else if(i>=0) arr[i]=data; else arr.push(data); }
+  else if(kind==='rack'||kind==='cellar'){ const arr=kind==='rack'?RACKS:CELLARS; const i=byId(arr);
+    if(data===null){ if(i>=0) arr.splice(i,1); } else if(i>=0) arr[i]=data; else arr.push(data); }
+  else if(kind==='box'){ if(data===null) delete BOXES[id]; else BOXES[id]=data.label; }
+  else if(kind==='brand'&&data&&data.name){ brand=data; try{localStorage.setItem('tc-brand',JSON.stringify(brand))}catch(e){} applyBrand(); }
+}
+async function syncNow(opt={}){
+  if(!sync.token) return; if(syncing){ syncAgain=true; return; }
+  if(!navigator.onLine){ sync.error='offline'; syncNote(); return; }
+  syncing=true; syncNote();
+  try{
+    const docs=await localDocs();
+    const changed=new Map();
+    for(const [k,d] of docs) if(sync.hashes[k]!==d.h) changed.set(k,d);
+    for(const k of Object.keys(sync.hashes)) if(!docs.has(k)){ const [kind,...rest]=k.split(':'); changed.set(k,{kind,id:rest.join(':'),data:null,h:null,photos:[]}); }
+    if(opt.pullOnly) changed.clear(); // joining an account that already has a cellar: take it as it is
+    // 1. Fetch what other devices changed, all pages first, so nothing half-applies
+    let cursor=sync.cursor, incoming=[], more=true;
+    while(more){ const r=await api('/api/sync',{method:'POST',body:{since:cursor,changes:[]}}); incoming.push(...r.changes); cursor=r.cursor; more=r.more; }
+    const latest=new Map(); for(const c of incoming) latest.set(c.kind+':'+c.id,c);
+    const need=new Set(); for(const [k,c] of latest) if(!changed.has(k)&&c.data) refsIn(c.data).forEach(h=>{ if(!photoData.has(h)) need.add(h); });
+    for(const h of need){ const t=await api('/api/photos/'+h); if(typeof t==='string'&&t.startsWith('data:image/')){ photoData.set(h,t); photoHash.set(t,h); } }
+    let touched=false;
+    for(const [k,c] of latest){ if(changed.has(k)) continue; // this device changed it too: this device wins
+      const h=c.data===null?null:cyrb(JSON.stringify(c.data)); if(sync.hashes[k]===h) continue;
+      applyDoc(c.kind,c.id,c.data===null?null:fromRefs(c.data)); if(h===null) delete sync.hashes[k]; else sync.hashes[k]=h; touched=true; }
+    sync.cursor=cursor;
+    if(touched){ applying=true; meta.example=false; await saveNow(); applying=false; redraw(); }
+    // 2. Send this device's changes: photos first, then the records
+    const list=[...changed.values()];
+    if(list.length){
+      const photos=new Map(); list.forEach(d=>d.photos.forEach(p=>photos.set(photoHash.get(p),p)));
+      const hs=[...photos.keys()];
+      for(let i=0;i<hs.length;i+=500){ const r=await api('/api/photos/missing',{method:'POST',body:{hashes:hs.slice(i,i+500)}});
+        for(const h of r.missing) await api('/api/photos/'+h,{method:'PUT',body:photos.get(h)}); }
+      for(let i=0;i<list.length;i+=100){ const part=list.slice(i,i+100);
+        await api('/api/sync',{method:'POST',body:{since:sync.cursor,changes:part.map(d=>({kind:d.kind,id:d.id,data:d.data}))}});
+        part.forEach(d=>{ const k=d.kind+':'+d.id; if(d.data===null) delete sync.hashes[k]; else sync.hashes[k]=d.h; }); }
+    }
+    sync.last=new Date().toISOString(); sync.error='';
+  }catch(e){ if(sync.token) sync.error=e.message||'Could not sync'; }
+  finally{ syncing=false; await saveSync(); syncNote(); if(syncAgain){ syncAgain=false; syncSoon(500); } }
+}
+function redraw(){ const a=document.activeElement; if(state.view==='add'||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#main').contains(a))||$('#layer').innerHTML){ needRender=true; return; } _render(); }
+function ago(t){ if(!t) return 'not yet'; const s=(Date.now()-new Date(t))/1000; if(s<60) return 'just now'; if(s<3600) return Math.round(s/60)+' min ago'; if(s<86400) return Math.round(s/3600)+' h ago'; return new Date(t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'}); }
+function syncNote(){ const n=$('#saved-note'); if(n) n.textContent=!sync.token?'Saved on this device':syncing?'Syncing…':sync.error==='offline'?'Offline · will sync later':sync.error?'Not synced · see Settings':'Synced '+ago(sync.last);
+  const s=$('#s-status'); if(s) s.innerHTML=syncStatus(); }
+function syncStatus(){ return syncing?'Syncing now…':sync.error==='offline'?'No signal. Changes are saved here and will sync when you are back online.':sync.error?`<span class="danger-note">${esc(sync.error)}</span>`:`Last synced ${ago(sync.last)}.`; }
+function guessName(){ const u=navigator.userAgent; if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)) return 'iPad'; if(/iPhone/.test(u)) return 'iPhone'; if(/Android/.test(u)) return 'Android phone'; if(/Macintosh/.test(u)) return 'Mac'; if(/Windows/.test(u)) return 'Windows computer'; return 'This device'; }
+async function forgetDevice(msg){ sync={token:null,device:null,name:'',cursor:0,hashes:{},last:null,error:msg||''}; pairCode=null; await saveSync(); syncNote(); if(state.view==='settings') _render(); }
+function syncPanel(){
+  if(!sync.token) return `<section class="panel" id="sync-panel"><h3>Sync between devices</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Keep your iPhone, iPad and Mac in step, with a copy of the cellar kept safe online as a backup. For your first device, enter the invite code you were given. For another device, enter the code shown on a device that is already connected.</p>
+    ${sync.error?`<p class="note danger-note" style="margin:10px 0 0">${esc(sync.error)}</p>`:''}
+    <form id="s-join" class="fgrid" style="margin-top:14px" novalidate><label>Invite code or device code<input id="s-code" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><label>Name for this device<input id="s-name" maxlength="40" value="${esc(guessName())}"></label>
+    <div class="actions wide"><button class="btn solid" type="submit" id="s-go">Connect this device</button></div></form><p class="note" id="s-msg" aria-live="polite" style="margin:10px 0 0"></p></section>`;
+  return `<section class="panel" id="sync-panel"><h3>Sync between devices</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">This device is connected as <b style="color:var(--cream)">${esc(sync.name)}</b>. Changes made here appear on your other devices, and theirs appear here. <span id="s-status">${syncStatus()}</span></p>
+    <div class="datarow"><button type="button" class="btn solid" id="s-now">Sync now</button><button type="button" class="btn" id="s-pair">Add another device</button></div>
+    <div id="s-code-out">${pairCode?pairBox():''}</div>
+    <details id="s-devs" style="margin-top:14px"><summary class="note" style="cursor:pointer">Connected devices</summary><div id="s-list" class="note" style="margin-top:8px">Loading…</div></details>
+    <div class="datarow"><button type="button" class="btn ghost danger" id="s-off">Disconnect this device</button></div></section>`;
+}
+const pairBox=()=>`<div class="pair"><div class="kind">Code for your other device</div><div class="code">${pairCode.code.slice(0,4)} ${pairCode.code.slice(4)}</div><div class="note">On the other device, open the app, go to Settings, and enter this code under Sync between devices. It works once, for ${Math.max(1,Math.round((pairCode.expires-Date.now())/60000))} minutes.</div></div>`;
+function bindSync(){
+  const f=$('#s-join'); if(f) f.addEventListener('submit',async e=>{ e.preventDefault(); const code=$('#s-code').value.trim(), name=$('#s-name').value.trim()||guessName(); const msg=$('#s-msg'), go=$('#s-go');
+    if(!code){ msg.textContent='Enter a code first.'; return; } go.disabled=true; msg.textContent='Connecting…';
+    try{ const r=await api('/api/join',{method:'POST',body:{code,name}});
+      await saveNow(); try{ await dbPut('before-connect',snapshot()); }catch(err){}
+      sync={token:r.token,device:r.device,name,cursor:0,hashes:{},last:null,error:''};
+      if(r.hasData){ wines=[]; spirits=[]; RACKS.splice(0); CELLARS.splice(0); Object.keys(BOXES).forEach(k=>delete BOXES[k]); }
+      else if(meta.example){ wines=[]; spirits=[]; Object.keys(BOXES).forEach(k=>delete BOXES[k]); }
+      if(r.hasData){ // Load the account's cellar before showing anything, so a failed download leaves this device as it was
+        try{ await syncNow({pullOnly:true}); if(sync.error) throw new Error(sync.error); }catch(err){ const b=await dbGet('before-connect'); if(b) applySnapshot(b); await forgetDevice('Could not download your cellar: '+err.message); return; }
+      } else { meta.example=false; await saveSync(); await syncNow(); }
+      meta.example=false; await saveNow(); _render(); toast(r.hasData?'Connected. Your cellar is on this device.':'Connected. This cellar is now kept in step.');
+    }catch(err){ go.disabled=false; msg.innerHTML=`<span class="danger-note">${esc(err.message)}</span>`; } });
+  const now=$('#s-now'); if(!now) return;
+  now.addEventListener('click',()=>syncNow());
+  $('#s-pair').addEventListener('click',async()=>{ try{ pairCode=await api('/api/pair',{method:'POST',body:{}}); $('#s-code-out').innerHTML=pairBox(); }catch(e){ $('#s-code-out').innerHTML=`<p class="note danger-note">${esc(e.message)}</p>`; } });
+  $('#s-devs').addEventListener('toggle',async e=>{ if(!e.target.open) return; try{ const r=await api('/api/devices');
+    $('#s-list').innerHTML=r.devices.map(d=>`<div class="rk"><div style="min-width:0"><div class="rkn">${esc(d.name)}${d.me?' (this one)':''}</div><div class="note">Connected ${new Date(d.created).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})} · last seen ${ago(d.last_seen)}</div></div>${d.me?'':`<button class="btn ghost" data-rmdev="${esc(d.id)}">Remove</button>`}</div>`).join('');
+    $('#s-list').querySelectorAll('[data-rmdev]').forEach(b=>b.addEventListener('click',async()=>{ if(b.dataset.armed){ await api('/api/devices/'+b.dataset.rmdev,{method:'DELETE'}); b.closest('.rk').remove(); toast('Device removed'); } else { b.dataset.armed=1; b.textContent='Tap again to remove'; } }));
+  }catch(err){ $('#s-list').textContent=err.message; } });
+  const off=$('#s-off'); off.addEventListener('click',async()=>{ if(!off.dataset.armed){ off.dataset.armed=1; off.textContent='Tap again to disconnect'; return; }
+    try{ await api('/api/devices/'+sync.device,{method:'DELETE'}); }catch(e){} await forgetDevice(''); toast('Disconnected. The cellar stays on this device.'); });
+}
+window.addEventListener('online',()=>syncSoon(300));
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncSoon(300); });
+setInterval(()=>{ if(document.visibilityState==='visible') { syncSoon(100); syncNote(); } },60000);
 async function boot(){
-  try{ const d=await dbGet(KEY); if(d) applySnapshot(d); else await saveNow(); }catch(e){ /* private browsing: still works, but nothing is kept */ }
+  try{ const d=await dbGet(KEY); if(d) applySnapshot(d); else await saveNow(); const sv=await dbGet(SYNC_KEY); if(sv&&sv.token) sync=sv; }catch(e){ /* private browsing: still works, but nothing is kept */ }
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-  render();
+  render(); syncNote(); syncSoon(200);
 }
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 boot();

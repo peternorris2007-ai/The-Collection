@@ -1,9 +1,21 @@
-// Cloudflare settings: serve the app in public/ as static files (free plan, no server code).
+// Cloudflare settings. The app in public/ is served as static files; requests to /api/
+// go to the sync service in src/worker.js, which stores data in the D1 database below.
+// Free plan throughout. The invite code is a secret set in the dashboard (INVITE_CODE).
 {
   "name": "the-collection",
+  "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "the-collection",
+      "database_id": "DATABASE_ID_GOES_HERE"
+    }
+  ]
 }

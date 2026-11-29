@@ -1,7 +1,7 @@
 // The Collection: offline support.
 // The app itself is kept on the device so it opens in a cellar with no signal.
 // Cellar data is not handled here; it lives in IndexedDB on the device.
-const VERSION = 'tc-v1';
+const VERSION = 'tc-v3';
 const SHELL = [
   './',
   'manifest.webmanifest',
@@ -40,6 +40,8 @@ self.addEventListener('fetch', e => {
   }
 
   if (url.origin !== location.origin) return;
+  // The sync service is always fetched live, never from the copy on the device.
+  if (url.pathname.startsWith('/api/')) return;
 
   // The app: open instantly from the copy on the device, and fetch any update in the background.
   e.respondWith(caches.open(VERSION).then(async c => {
