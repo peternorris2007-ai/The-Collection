@@ -47,6 +47,18 @@ When adding a wine or a spirit, the first photo is sent to `/api/label` in `src/
 - Each label costs roughly two US cents. To guard against surprises on the shared key, each cellar account can read 100 labels a day with it. To change that, add a plain **Variable** named `LABEL_DAILY_LIMIT`. There is no daily limit on a person's own key. A monthly spend limit can be set in the Anthropic console under **Settings → Limits**.
 - With no key at all, the app works as before and the details are typed in.
 
+## What's for dinner? (food pairing)
+
+At the top of **Drink now**, a person types a dish (or taps one such as *Braai* or *Lamb*) and the app suggests up to four bottles from the cellar being shown, with a reason for each.
+
+- On a connected device with a key, the dish and a short list of the bottles (name, style, grapes, region, drinking window, how many are left) go to `/api/pair` in `src/pair.js`, which asks Claude to choose. It uses the same key as label reading, and counts against the same daily allowance on the shared key (`LABEL_DAILY_LIMIT`, 100 a day, shared by labels and pairings). A pairing costs about the same as reading a label.
+- Without AI (no connection, no key, or no signal), the dish is matched against the food notes in the wine guide and the readiest bottles of those styles are shown instead.
+- Each bottle's page also shows **Goes well with**, from the wine guide.
+
+## Overview (at a glance)
+
+The **Overview** tab (formerly Value) shows what the collection is made of: by style, country, region, vintage, readiness and, with more than one cellar, by cellar, plus spirits by type. A switch shows each breakdown as a number of bottles or as value at purchase price in rand.
+
 Every change merged into `main` goes live automatically.
 
 ## Files
@@ -60,6 +72,7 @@ Every change merged into `main` goes live automatically.
 | `public/_headers` | Cloudflare settings for caching and security |
 | `src/worker.js` | The sync service: accounts, device codes, records and photos |
 | `src/label.js` | AI label reading, called by the sync service |
+| `src/pair.js` | Food pairing ("What's for dinner?"), called by the sync service |
 | `package.json` | The Anthropic library used by the label reader (Cloudflare installs it when it builds) |
 | `wrangler.jsonc` | Cloudflare settings: the app folder, the sync service and the database |
 

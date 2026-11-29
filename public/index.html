@@ -299,6 +299,29 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .pair .kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
 .pair .code{font-family:var(--serif);font-size:40px;letter-spacing:.12em;color:var(--gold-hi);line-height:1.1}
 @media (max-width:860px){ main{padding-top:calc(20px + env(safe-area-inset-top,0px))} }
+/* What's for dinner? */
+.dinner{border-color:var(--gold-lo);background:radial-gradient(ellipse at 15% 0%,#1d555c,var(--teal-2) 65%)}
+.dinner form{flex-direction:row;gap:10px;flex-wrap:wrap}
+.dinner form input{flex:1 1 220px;border-radius:999px;padding:11px 16px}
+.dinner .chips{margin-top:-2px}
+.picks{display:flex;flex-direction:column;gap:10px}
+.pick{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;padding:12px 14px;background:var(--teal-1);border:1px solid var(--line);border-radius:12px;text-align:left;width:100%}
+.pick:hover{border-color:var(--gold-lo)}
+.pick .thumb{width:52px;height:64px;border-radius:8px;background:var(--teal-0);display:grid;place-items:center;overflow:hidden}
+.pick .thumb svg{height:90%}.pick .thumb img{width:100%;height:100%;object-fit:cover}
+.pick .why{font-size:13px;color:var(--mist);margin-top:3px}
+.tipline{margin:0;font-family:var(--serif);font-size:19px;font-style:italic;line-height:1.35;color:var(--cream)}
+/* At a glance */
+.gl-bar{display:grid;grid-template-columns:minmax(90px,150px) 1fr 96px;gap:12px;align-items:center;font-size:13px}
+.gl-bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl-bar .t{height:14px;background:var(--teal-0);border-radius:7px;overflow:hidden}
+.gl-bar .t i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--gold-lo),var(--gold-hi))}
+.gl-bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mist);white-space:nowrap}
+.gl-bar .v b{color:var(--cream);font-weight:600}
+.gl-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.mix{display:flex;height:22px;border-radius:11px;overflow:hidden;gap:2px;background:var(--teal-0)}
+.mix i{display:block;min-width:4px}
+@media (max-width:860px){.gl-bar{grid-template-columns:88px 1fr 78px;gap:10px}}
 </style>
 </head>
 <body>
@@ -311,7 +334,7 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
       <button id="nav-drink" data-go="drink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v7M8 21h8"/></svg><span>Drink now</span></button>
       <button id="nav-map" data-go="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><rect x="4" y="16" width="16" height="5" rx="1"/></svg><span><span class="long">Racks &amp; boxes</span><span class="short">Racks</span></span></button>
       <button id="nav-guide" data-go="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></svg><span>Guide</span></button>
-      <button id="nav-value" data-go="value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Value</span></button>
+      <button id="nav-value" data-go="value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Overview</span></button>
       <button id="nav-settings" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
       <button id="nav-add" class="add" data-go="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span>Add bottles</span></button>
     </nav>
@@ -446,6 +469,7 @@ function spiritSheet(id){
       <dt>Type</dt><dd>${x.cat}</dd><dt>Age</dt><dd>${esc(x.age)}</dd><dt>Cask</dt><dd>${esc(x.cask)}</dd>
       <dt>Strength</dt><dd>${x.abv}% alcohol</dd>${x.bottled?`<dt>Bottled</dt><dd>${x.bottled}</dd>`:''}
       <dt>Region</dt><dd>${esc(x.region)}, ${esc(x.country)}</dd><dt>Bottle</dt><dd>${esc(x.size)}</dd>
+      ${guideFor(x)?`<dt>Goes well with</dt><dd>${esc(guideFor(x).food)}</dd>`:''}
       <dt>Paid</dt><dd>${fmtCur(x.price,x.cur)} per bottle${x.cur!=='ZAR'?` (≈ ${R(spZar(x))})`:''}</dd>
       <dt>Bought</dt><dd>${esc(x.bought)} · ${esc(x.supplier)}</dd>
       <dt>Website</dt><dd>${x.web?`<a class="lnk" href="${esc(x.web)}" target="_blank" rel="noopener">${esc(x.web.replace(/^https?:\/\/(www\.)?/,''))} ↗</a>`:`<a class="lnk" href="https://www.google.com/search?q=${encodeURIComponent(x.house.replace('&#39;',"'")+' '+x.name)}" target="_blank" rel="noopener">Search online ↗</a>`}</dd>
@@ -513,18 +537,38 @@ function spiritAdd(){
 }
 
 const GUIDE = [
- {name:'Cabernet Sauvignon & Bordeaux blends',kind:'Red',about:'Firm, structured reds that need time. Blackcurrant, cedar, tobacco and graphite as they age.',temp:'16 to 18 °C',glass:'Bordeaux glass',decant:'1 to 2 hours when young',food:'Lamb, rib-eye, hard cheeses',mine:'Rubicon 2015 is drinking well now. Keep Paul Sauer longer.'},
- {name:'Pinotage',kind:'Red',about:'South Africa\'s own grape, a cross of Pinot Noir and Cinsault. Plum, mulberry and smoke, sometimes a hint of banana when young.',temp:'16 to 18 °C',glass:'Large Burgundy glass',decant:'30 minutes',food:'Braai, venison, oxtail',mine:''},
- {name:'Pinot Noir',kind:'Red',about:'Light in colour, deep in perfume. Cherry, earth and forest floor. Burgundy is the benchmark; Hemel-en-Aarde does it well locally.',temp:'14 to 16 °C',glass:'Burgundy balloon',decant:'Rarely, just open early',food:'Duck, mushrooms, salmon',mine:''},
- {name:'Syrah / Shiraz',kind:'Red',about:'Peppery and savoury from cooler places (Swartland, Rhône), richer and riper from warm ones (Barossa).',temp:'16 to 18 °C',glass:'Syrah glass',decant:'1 hour',food:'Game, slow-cooked lamb, charcuterie',mine:''},
- {name:'Chenin Blanc',kind:'White',about:'The Cape\'s signature white, from crisp and fresh to rich old-vine wines that age for a decade.',temp:'10 to 12 °C',glass:'White wine glass',decant:'Old-vine styles benefit from air',food:'Seafood, pork, Cape Malay curry',mine:''},
- {name:'Chardonnay',kind:'White',about:'Steely and citrus when unoaked, creamy with toast and hazelnut when barrel-aged.',temp:'11 to 13 °C',glass:'Wide white glass',decant:'No',food:'Crayfish, roast chicken, creamy pasta',mine:''},
- {name:'Cap Classique & Champagne',kind:'Sparkling',about:'Made the traditional way, with the second fermentation in the bottle. Brioche, apple and citrus.',temp:'6 to 8 °C',glass:'Tulip glass',decant:'No',food:'Oysters, fried food, celebrations',mine:''},
- {name:'Cognac',kind:'Spirit',about:'Brandy from the Cognac region of France, twice distilled and aged in French oak. VS is at least 2 years old, VSOP at least 4, and XO at least 10.',temp:'Room temperature, 18 to 20 °C',glass:'Tulip or small snifter',decant:'No. A few drops of water can open it up',food:'Dark chocolate, cigars, aged cheese',mine:''},
- {name:'Single malt whisky',kind:'Spirit',about:'Made from malted barley at one distillery. Speyside tends to be fruity and sherried; Islay is smoky and maritime. The age is the youngest whisky in the bottle.',temp:'Room temperature',glass:'Glencairn or tulip glass',decant:'No. Add a little water to taste',food:'Smoked salmon, dark chocolate, nuts',mine:''},
- {name:'Tawny port',kind:'Spirit',about:'Fortified wine from the Douro, aged in small casks until it turns amber. Walnut, caramel and dried fruit. Once open it keeps for a few weeks.',temp:'12 to 16 °C, lightly chilled',glass:'Small port glass',decant:'No',food:'Blue cheese, nuts, crème brûlée',mine:''},
- {name:'Vin de Constance & sweet wines',kind:'Dessert & fortified',about:'Constantia\'s famous unfortified sweet Muscat, made from late-picked grapes. Apricot, orange peel and honey. It lasts for decades.',temp:'10 to 12 °C',glass:'Small dessert glass',decant:'No',food:'Blue cheese, crème brûlée, foie gras',mine:''},
+ {name:'Cabernet Sauvignon & Bordeaux blends',match:'lamb,beef,steak,rib-eye,fillet,roast,prime rib,hard cheese,cheddar,parmesan',kind:'Red',about:'Firm, structured reds that need time. Blackcurrant, cedar, tobacco and graphite as they age.',temp:'16 to 18 °C',glass:'Bordeaux glass',decant:'1 to 2 hours when young',food:'Lamb, rib-eye, hard cheeses',mine:'Rubicon 2015 is drinking well now. Keep Paul Sauer longer.'},
+ {name:'Pinotage',match:'braai,boerewors,venison,oxtail,sosatie,burger,potjie,ribs,barbecue,bbq,pizza',kind:'Red',about:'South Africa\'s own grape, a cross of Pinot Noir and Cinsault. Plum, mulberry and smoke, sometimes a hint of banana when young.',temp:'16 to 18 °C',glass:'Large Burgundy glass',decant:'30 minutes',food:'Braai, venison, oxtail',mine:''},
+ {name:'Pinot Noir',match:'duck,mushroom,salmon,trout,tuna,pork,quail,turkey,roast chicken',kind:'Red',about:'Light in colour, deep in perfume. Cherry, earth and forest floor. Burgundy is the benchmark; Hemel-en-Aarde does it well locally.',temp:'14 to 16 °C',glass:'Burgundy balloon',decant:'Rarely, just open early',food:'Duck, mushrooms, salmon',mine:''},
+ {name:'Syrah / Shiraz',match:'game,venison,lamb,charcuterie,bredie,stew,potjie,braai,kudu,springbok,sausage,barbecue,bbq',kind:'Red',about:'Peppery and savoury from cooler places (Swartland, Rhône), richer and riper from warm ones (Barossa).',temp:'16 to 18 °C',glass:'Syrah glass',decant:'1 hour',food:'Game, slow-cooked lamb, charcuterie',mine:''},
+ {name:'Chenin Blanc',match:'seafood,fish,pork,curry,bobotie,chicken,snoek,sushi,thai,prawn,calamari',kind:'White',about:'The Cape\'s signature white, from crisp and fresh to rich old-vine wines that age for a decade.',temp:'10 to 12 °C',glass:'White wine glass',decant:'Old-vine styles benefit from air',food:'Seafood, pork, Cape Malay curry',mine:''},
+ {name:'Chardonnay',match:'crayfish,lobster,chicken,pasta,cream,risotto,fish,scallop,veal',kind:'White',about:'Steely and citrus when unoaked, creamy with toast and hazelnut when barrel-aged.',temp:'11 to 13 °C',glass:'Wide white glass',decant:'No',food:'Crayfish, roast chicken, creamy pasta',mine:''},
+ {name:'Cap Classique & Champagne',match:'oyster,fried,canap,celebrat,sushi,calamari,chips,starter,brunch,party',kind:'Sparkling',about:'Made the traditional way, with the second fermentation in the bottle. Brioche, apple and citrus.',temp:'6 to 8 °C',glass:'Tulip glass',decant:'No',food:'Oysters, fried food, celebrations',mine:''},
+ {name:'Cognac',match:'chocolate,cigar,after dinner',kind:'Spirit',about:'Brandy from the Cognac region of France, twice distilled and aged in French oak. VS is at least 2 years old, VSOP at least 4, and XO at least 10.',temp:'Room temperature, 18 to 20 °C',glass:'Tulip or small snifter',decant:'No. A few drops of water can open it up',food:'Dark chocolate, cigars, aged cheese',mine:''},
+ {name:'Single malt whisky',match:'smoked salmon,chocolate,nuts,after dinner',kind:'Spirit',about:'Made from malted barley at one distillery. Speyside tends to be fruity and sherried; Islay is smoky and maritime. The age is the youngest whisky in the bottle.',temp:'Room temperature',glass:'Glencairn or tulip glass',decant:'No. Add a little water to taste',food:'Smoked salmon, dark chocolate, nuts',mine:''},
+ {name:'Tawny port',match:'blue cheese,cheese,nuts,dessert,crème brûlée,creme brulee,pudding',kind:'Spirit',about:'Fortified wine from the Douro, aged in small casks until it turns amber. Walnut, caramel and dried fruit. Once open it keeps for a few weeks.',temp:'12 to 16 °C, lightly chilled',glass:'Small port glass',decant:'No',food:'Blue cheese, nuts, crème brûlée',mine:''},
+ {name:'Vin de Constance & sweet wines',match:'dessert,blue cheese,brûlée,brulee,foie gras,tart,pudding,malva,pâté,pate',kind:'Dessert & fortified',about:'Constantia\'s famous unfortified sweet Muscat, made from late-picked grapes. Apricot, orange peel and honey. It lasts for decades.',temp:'10 to 12 °C',glass:'Small dessert glass',decant:'No',food:'Blue cheese, crème brûlée, foie gras',mine:''},
 ];
+
+// The guide entry for a bottle, by style and main grape
+function guideFor(w){ const g=n=>GUIDE.find(x=>x.name===n);
+  if(w.cat) return w.cat==='Cognac'||w.cat==='Brandy'?g('Cognac'):w.cat==='Whisky'?g('Single malt whisky'):w.cat==='Port'?g('Tawny port'):null;
+  if(w.colour==='Sparkling') return g('Cap Classique & Champagne'); if(w.colour==='Dessert & fortified') return g('Vin de Constance & sweet wines');
+  const main=String(w.grapes||'').split(',')[0].toLowerCase();
+  if(/pinotage/.test(main)) return g('Pinotage'); if(/pinot noir/.test(main)) return g('Pinot Noir'); if(/syrah|shiraz/.test(main)) return g('Syrah / Shiraz');
+  if(/chenin/.test(main)) return g('Chenin Blanc'); if(/chardonnay/.test(main)) return g('Chardonnay'); if(/cabernet|merlot|petit verdot|malbec/.test(main)) return g('Cabernet Sauvignon & Bordeaux blends');
+  return null; }
+// Without AI: match the dish against the guide's food words, then pick bottles of those styles, readiest first
+function localPair(dish){ const d=' '+dish.toLowerCase()+' ';
+  const hit=t=>new RegExp('(^|[^a-z\\u00c0-\\u00ff])'+t).test(d); // terms are plain words, matched at the start of a word
+  const hits=GUIDE.filter(g=>g.match&&g.match.split(',').some(hit));
+  const urgency=w=>{ const s=status(w).k; return s==='late'?0:s==='ready'?1:3; };
+  const pool=[...vis().filter(w=>w.qty>0).map(w=>({w,g:guideFor(w)})),...spVis().filter(x=>spBottles(x)>0).map(w=>({w,g:guideFor(w)}))]
+    .filter(x=>x.g&&hits.includes(x.g)).sort((a,b)=>hits.indexOf(a.g)-hits.indexOf(b.g)||(a.w.cat?2:urgency(a.w))-(b.w.cat?2:urgency(b.w)));
+  const used=new Set(), picks=[];
+  for(const x of pool){ if(picks.length>=4) break; if(used.has(x.g)&&pool.some(y=>!used.has(y.g)&&!picks.some(p=>p.w===y.w))) continue; used.add(x.g); picks.push({w:x.w,why:`${x.g.name} goes with ${x.g.food.toLowerCase()}.${!x.w.cat&&status(x.w).k==='wait'?' Not quite ready yet.':''}`}); }
+  for(const x of pool){ if(picks.length>=4) break; if(!picks.some(p=>p.w===x.w)) picks.push({w:x.w,why:`${x.g.name} goes with ${x.g.food.toLowerCase()}.`}); }
+  return picks; }
 
 const $ = (s,el=document)=>el.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -626,12 +670,57 @@ function cellar(){
 }
 function card(w){ const s=status(w); return `<button class="card" data-open="${w.id}"><div class="pic">${bottleArt(w)}<span class="qty">×${w.qty}</span></div><div class="meta"><span class="prod">${esc(w.producer)}</span><span class="name">${esc(w.name)} ${w.vintage||'NV'}</span><span class="sm">${esc(w.region)}, ${esc(w.country)}</span>${showAll()?`<span class="sm" style="color:var(--mute)">${esc(cname(w.cellar))}</span>`:''}<span class="pill p-${s.k}">${s.t}</span></div></button>`; }
 
+// ---- What's for dinner? ----
+// With AI (a connected device and a key): Claude picks from the bottles in the cellar shown.
+// Without: the wine guide's food notes are matched to the dish.
+const DISHES=['Braai','Lamb','Steak','Line fish','Roast chicken','Curry','Pasta','Cheese board','Dessert'];
+let dinner={dish:'',busy:false,res:null,err:''};
+const pairAI = () => !!sync.token && aiHasKey();
+function pickRow(w,why){ const sp=!!w.cat;
+  return `<button class="pick" ${sp?`data-sp="${w.id}"`:`data-open="${w.id}"`}><div class="thumb">${sp?spiritArt(w):bottleArt(w)}</div><div style="min-width:0"><div class="sm" style="color:var(--gold);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700">${sp?w.house:esc(w.producer)}${showAll()?` · ${esc(cname(w.cellar))}`:''}</div><div style="font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.2">${esc(w.name)} ${sp?esc(w.age):(w.vintage||'NV')} <span class="note" style="font-family:var(--sans);font-size:12px">×${sp?spBottles(w):w.qty}</span></div><div class="why">${esc(why)}</div></div></button>`; }
+function dinnerResult(){ const r=dinner.res;
+  if(dinner.busy) return `<div class="aibox" style="border:0;padding:0"><div class="kind">Looking through the cellar for ${esc(dinner.dish)}…</div><div class="dots"><i></i><i></i><i></i></div></div>`;
+  if(dinner.err) return `<p class="note danger-note" style="margin:0">${esc(dinner.err)}</p>`;
+  if(!r) return '';
+  if(r.notFood) return `<p class="note" style="margin:0">That doesn&#39;t sound like a dish. Try something like &ldquo;lamb shanks&rdquo; or &ldquo;Thai green curry&rdquo;.</p>`;
+  const head=`<div class="kind" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700">${r.ai?'Suggested for':'From the wine guide, for'} ${esc(r.dish)}</div>`;
+  return `<div style="display:flex;flex-direction:column;gap:10px">${head}${r.tip?`<p class="tipline">${esc(r.tip)}</p>`:''}
+    ${r.picks.length?`<div class="picks">${r.picks.map(p=>pickRow(p.w,p.why)).join('')}</div>`:`<p class="note" style="margin:0">Nothing in ${showAll()||!multi()?'the cellar':'this cellar'} is an obvious match.${r.ai?'':' Try another word for the dish, such as the main ingredient.'}</p>`}
+    ${r.missing?`<p class="note" style="margin:0">${esc(r.missing)}</p>`:''}
+    ${r.err?`<p class="note danger-note" style="margin:0">${esc(r.err)} These suggestions are from the wine guide instead.</p>`:''}
+    ${!r.ai&&!pairAI()?`<p class="note" style="margin:0">${sync.token?'Add an Anthropic key in Settings':'Connect this device in Settings and add an Anthropic key'} for suggestions that know every bottle.</p>`:''}</div>`; }
+function dinnerPanel(){
+  return `<section class="panel dinner" id="dinner"><div><h2>What&#39;s for dinner?</h2><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0">Type the dish and the app suggests bottles you have${showAll()?'':multi()?' in this cellar':''}, with a reason for each.</p></div>
+    <form id="dn-f" novalidate><input id="dn-q" type="search" enterkeyhint="go" maxlength="200" placeholder="e.g. lamb on the braai, or Cape Malay curry" value="${esc(dinner.dish)}" aria-label="What are you eating?"><button class="btn solid" type="submit" ${dinner.busy?'disabled':''}>Suggest a bottle</button></form>
+    <div class="chips" role="group" aria-label="Quick choices">${DISHES.map(d=>`<button type="button" class="chip" data-dish="${d}">${d}</button>`).join('')}</div>
+    <div id="dn-out" aria-live="polite">${dinnerResult()}</div></section>`; }
+function bindDinner(){ const f=$('#dn-f'); if(!f) return;
+  f.addEventListener('submit',e=>{ e.preventDefault(); askDinner($('#dn-q').value); });
+  $('#main').querySelectorAll('[data-dish]').forEach(b=>b.addEventListener('click',()=>{ $('#dn-q').value=b.dataset.dish; askDinner(b.dataset.dish); })); }
+function dinnerShow(){ const o=$('#dn-out'); if(!o) return; o.innerHTML=dinnerResult(); const btn=$('#dn-f button'); if(btn) btn.disabled=dinner.busy;
+  o.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>sheet(+b.dataset.open))); o.querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>spiritSheet(+b.dataset.sp))); }
+async function askDinner(text){ const dish=String(text||'').trim().slice(0,200); if(!dish||dinner.busy) return; dinner.dish=dish; dinner.err=''; dinner.res=null;
+  const local=()=>({dish,ai:false,tip:'',picks:localPair(dish),missing:''});
+  if(!pairAI()||!navigator.onLine){ dinner.res=local(); dinnerShow(); return; }
+  const ws=vis().filter(w=>w.qty>0), ss=spVis().filter(x=>spBottles(x)>0);
+  if(!ws.length&&!ss.length){ dinner.err='There are no bottles in the cellar to choose from yet.'; dinnerShow(); return; }
+  const bottles=[...ws.map(w=>({ref:'w:'+w.id,kind:'wine',style:w.colour,producer:unesc(w.producer),name:unesc(w.name),vintage:w.vintage,grapes:w.grapes,region:w.region,country:w.country,from:w.from,to:w.to,qty:w.qty,cellar:multi()?cname(w.cellar):''})),
+    ...ss.map(x=>({ref:'s:'+x.id,kind:'spirit',style:x.cat,producer:unesc(x.house),name:unesc(x.name)+(x.age&&x.age!=='Not stated'?' '+x.age:''),region:x.region,country:x.country,qty:spBottles(x),cellar:multi()?cname(x.cellar):''}))];
+  dinner.busy=true; dinnerShow();
+  try{ const j=await api('/api/pair',{method:'POST',body:{dish,bottles}}); dinner.busy=false;
+    const find=ref=>{ const [k,id]=ref.split(':'); return (k==='s'?spirits:wines).find(x=>String(x.id)===id); };
+    dinner.res=j.is_food===false?{notFood:true}:{dish,ai:true,tip:j.tip,missing:j.missing,picks:(j.picks||[]).map(p=>({w:find(p.ref),why:p.why})).filter(p=>p.w)};
+  }catch(e){ dinner.busy=false; if(e.message==='disconnected'){ dinner.res=local(); } else { const r=local(); r.err=e.message; dinner.res=r; } }
+  dinnerShow(); }
+
 function drink(){
   const open = vis().filter(w=>status(w).k!=='wait').sort((a,b)=>a.to-b.to);
   const soon = vis().filter(w=>status(w).k==='wait').sort((a,b)=>a.from-b.from).slice(0,5);
   const row = w => { const span=Math.max(w.to-w.from,1), lo=Math.min(w.from,YEAR-1), hi=Math.max(w.to,YEAR+1), tot=hi-lo;
     return `<button class="row" data-open="${w.id}"><div class="thumb">${bottleArt(w)}</div><div style="min-width:0"><div class="sm" style="color:var(--gold);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700">${esc(w.producer)}</div><div style="font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.2">${esc(w.name)} ${w.vintage||'NV'}</div><div class="window" title="Drinking window ${w.from} to ${w.to}"><i style="left:${(w.from-lo)/tot*100}%;width:${span/tot*100}%"></i><b style="left:${(YEAR-lo)/tot*100}%"></b></div></div><div class="r"><b>×${w.qty}</b>${w.from}–${w.to}<br>${esc(w.loc.type==='rack'?'Rack '+w.loc.rack+w.loc.row+'·'+w.loc.slot:'Box '+w.loc.box)}</div></button>`;};
   return `${head('Drink now','Open these first','Bottles inside their drinking window, the ones closest to the end of the window first. The white mark on each bar is this year.')}
+  ${dinnerPanel()}
+  <h2>Ready to drink</h2>
   <div class="rows">${open.map(row).join('')}</div>
   <h2>Coming into their window</h2>
   <div class="rows">${soon.map(row).join('')}</div>`;
@@ -696,28 +785,54 @@ function guide(){
    return `<article class="style"><div class="kind"><i style="background:${RAW[g.kind]}"></i>${g.kind}${have?` · ${have} in the cellar`:''}</div><h3>${g.name}</h3><p>${g.about}</p><dl class="facts"><dt>Serve at</dt><dd>${g.temp}</dd><dt>Glass</dt><dd>${g.glass}</dd><dt>Decant</dt><dd>${g.decant}</dd><dt>Pairs with</dt><dd>${g.food}</dd></dl>${g.mine?`<div class="mine">My note: ${g.mine}</div>`:''}</article>`;}).join('')}</div>`;
 }
 
+// ---- At a glance: what the collection is made of, by bottles or by value ----
+let glance='bottles'; try{ if(localStorage.getItem('tc-glance')==='value') glance='value'; }catch(e){}
 function value(){
-  const t = totals();
-  const by = (key)=>{ const m={}; vis().forEach(w=>{ const k=typeof key==='function'?key(w):w[key]; m[k]=(m[k]||0)+zar(w)*w.qty; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
-  const bars = (arr)=>{ const max=arr[0]?arr[0][1]:1; return `<div class="bars">${arr.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span class="t"><i style="width:${v/max*100}%"></i></span><span class="v">${R(v)}</span></div>`).join('')}</div>`; };
-  const cur = {}; vis().forEach(w=>{ cur[w.cur]=(cur[w.cur]||0)+w.qty; });
-  const sv=spVis().reduce((a,x)=>a+spZar(x)*spBottles(x),0), sb=spVis().reduce((a,x)=>a+spBottles(x),0);
-  return `${head('Value','What the collection is worth',`At purchase price, in rand. Anything bought overseas keeps its original price and currency, and the rand value is worked out on the purchase date.`)}
-  <section class="panel"><h3>Wine and spirits</h3>${bars([['Wine · '+t.bottles+' bottles',t.value],['Spirits · '+sb+' bottles',sv]])}<div class="note">Together: ${R(t.value+sv)}</div></section>
+  const t = totals(), W=vis().filter(w=>w.qty>0), S=spVis().filter(x=>spBottles(x)>0);
+  const sv=S.reduce((a,x)=>a+spZar(x)*spBottles(x),0), sb=S.reduce((a,x)=>a+spBottles(x),0);
+  const byVal = glance==='value';
+  // Group bottles (count or rand value) by a key, largest first
+  const group=(list,key,amt)=>{ const m=new Map(); list.forEach(x=>{ const k=key(x); if(k==null||k==='') return; m.set(k,(m.get(k)||0)+amt(x)); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]); };
+  const wAmt = w => byVal ? zar(w)*w.qty : w.qty, sAmt = x => byVal ? spZar(x)*spBottles(x) : spBottles(x);
+  const top=(arr,n,other)=>arr.length<=n+1?arr:[...arr.slice(0,n),[other,arr.slice(n).reduce((a,x)=>a+x[1],0)]];
+  const bars=(arr,colour)=>{ const tot=arr.reduce((a,x)=>a+x[1],0)||1, max=Math.max(...arr.map(x=>x[1]),1);
+    return arr.length?`<div class="bars">${arr.map(([k,v])=>`<div class="gl-bar"><span title="${esc(k)}">${esc(k)}</span><span class="t"><i style="width:${Math.max(v/max*100,1.5)}%${colour&&colour(k)?`;background:${colour(k)}`:''}"></i></span><span class="v"><b>${byVal?R(v):v}</b> · ${Math.round(v/tot*100)}%</span></div>`).join('')}</div>`:'<p class="note" style="margin:0">Nothing here yet.</p>'; };
+  const STYLE_ORDER=['Red','White','Rosé','Sparkling','Dessert & fortified'];
+  const styles=group(W,w=>w.colour,wAmt).sort((a,b)=>STYLE_ORDER.indexOf(a[0])-STYLE_ORDER.indexOf(b[0]));
+  const styleTot=styles.reduce((a,x)=>a+x[1],0)||1;
+  const vint=group(W,w=>w.vintage?String(w.vintage):'Non-vintage',wAmt);
+  const years=vint.filter(x=>x[0]!=='Non-vintage');
+  const vintRows = years.length>10
+    ? [...group(years,x=>Math.floor(+x[0]/10)*10+'s',x=>x[1]).sort((a,b)=>b[0].localeCompare(a[0])),...vint.filter(x=>x[0]==='Non-vintage')]
+    : [...years.sort((a,b)=>b[0].localeCompare(a[0])),...vint.filter(x=>x[0]==='Non-vintage')];
+  const ready=group(W,w=>status(w).k==='wait'?'Not ready yet':YEAR>w.to?'Past its best':'Ready to drink',wAmt).sort((a,b)=>['Ready to drink','Not ready yet','Past its best'].indexOf(a[0])-['Ready to drink','Not ready yet','Past its best'].indexOf(b[0]));
+  const READY_COL={'Ready to drink':'var(--ok)','Not ready yet':'var(--mist)','Past its best':'var(--bad)'};
+  const panel=(title,body,note)=>`<section class="panel"><h3>${title}</h3>${body}${note?`<p class="note" style="margin:0">${note}</p>`:''}</section>`;
+  const SPC=k=>SP_COL[k];
+  return `${head('At a glance','What the collection is made of',`Every wine${S.length?' and spirit':''}, broken down by style, country, region and vintage. Switch between the number of bottles and their value at purchase price, in rand.`)}
   <div class="stats">
-    <div class="stat"><div class="n">${R(t.value)}</div><div class="l">wine at cost</div></div>
-    <div class="stat"><div class="n">${t.bottles}</div><div class="l">bottles</div></div>
-    <div class="stat"><div class="n">${R(t.value/t.bottles)}</div><div class="l">average per bottle</div></div>
-    <div class="stat"><div class="n">${Object.keys(cur).length}</div><div class="l">currencies bought in</div></div>
+    <div class="stat"><div class="n">${t.bottles}</div><div class="l">bottles of wine</div></div>
+    <div class="stat"><div class="n">${t.labels}</div><div class="l">different wines</div></div>
+    <div class="stat"><div class="n">${t.bottles?R(t.value/t.bottles):'–'}</div><div class="l">average per bottle</div></div>
+    <div class="stat"><div class="n">${R(t.value+sv)}</div><div class="l">value at cost${sb?', with spirits':''}</div></div>
   </div>
-  <div class="two">
-    <section class="panel"><h3>By country</h3>${bars(by('country'))}</section>
-    <section class="panel"><h3>By style</h3>${bars(by('colour'))}</section>
+  <div class="gl-head"><div class="seg" role="group" aria-label="Show by"><button type="button" data-glance="bottles" aria-pressed="${!byVal}">Bottles</button><button type="button" data-glance="value" aria-pressed="${byVal}">Value in rand</button></div><span class="note">${byVal?'At purchase price':'Counting every bottle'}</span></div>
+  ${W.length?`<section class="panel"><h3>By style</h3>
+    <div class="mix" role="img" aria-label="${styles.map(([k,v])=>`${k} ${Math.round(v/styleTot*100)}%`).join(', ')}">${styles.map(([k,v])=>`<i style="flex:${v};background:${RAW[k]||'var(--mist)'}" title="${esc(k)}"></i>`).join('')}</div>
+    ${bars(styles,k=>RAW[k])}</section>`:'<div class="empty">No wine in the cellar yet. Add a bottle and this page fills in.</div>'}
+  ${W.length?`<div class="two">
+    ${panel('By country',bars(top(group(W,w=>w.country&&w.country!=='Not recorded'?w.country:'Not recorded',wAmt),7,'Other countries')))}
+    ${panel('By region',bars(top(group(W,w=>w.region&&w.region!=='Not recorded'?w.region:'Not recorded',wAmt),7,'Other regions')))}
   </div>
-  ${showAll()?`<section class="panel"><h3>By cellar</h3>${bars(by(w=>cname(w.cellar)))}</section>`:''}
-  <section class="panel"><h3>By vintage</h3>${bars(by(w=>w.vintage?String(w.vintage):'Non-vintage').sort((a,b)=>b[0].localeCompare(a[0])))}</section>
+  ${panel('By vintage',bars(vintRows),years.length>10?'Grouped by decade.':'')}`:''}
+  ${W.length||S.length?`<div class="${showAll()&&W.length?'two':''}">
+    ${W.length?panel('Ready to drink?',bars(ready,k=>READY_COL[k]),'From each wine&#39;s drinking window.'):''}
+    ${showAll()?panel('By cellar',bars(group([...W.map(w=>({c:w.cellar,v:wAmt(w)})),...S.map(x=>({c:x.cellar,v:sAmt(x)}))],x=>cname(x.c),x=>x.v)),'Wine and spirits together.'):''}
+  </div>`:''}
+  ${S.length?panel('Spirits by type',bars(group(S,x=>x.cat,sAmt),SPC),`${plural(sb,'bottle','bottles')}, worth ${R(sv)} at cost.`):''}
   <p class="note">Overseas purchases are converted to rand at the exchange rate on the day they were bought.</p>`;
 }
+function bindGlance(){ $('#main').querySelectorAll('[data-glance]').forEach(b=>b.addEventListener('click',()=>{ glance=b.dataset.glance; try{localStorage.setItem('tc-glance',glance)}catch(e){} render(); })); }
 
 let draft = {colour:'Red', locType:'rack', cur:'ZAR', photos:[]};
 // AI label reading: the photo goes to this app's server, which asks Claude to read it.
@@ -1099,6 +1214,7 @@ function sheet(id){
       <dt>Region</dt><dd>${esc(w.region)}, ${esc(w.country)}</dd>
       <dt>Bottle</dt><dd>${esc(w.size)}</dd>
       <dt>Drinking window</dt><dd>${w.from} to ${w.to}</dd>
+      ${guideFor(w)?`<dt>Goes well with</dt><dd>${esc(guideFor(w).food)}</dd>`:''}
       <dt>Paid</dt><dd>${fmtCur(w.price,w.cur)} per bottle${w.cur!=='ZAR'?` (≈ ${R(zar(w))})`:''}</dd>
       <dt>Bought</dt><dd>${esc(w.bought)} · ${esc(w.supplier)}</dd>
       <dt>Wine farm</dt><dd>${w.web?`<a class="lnk" href="${esc(w.web)}" target="_blank" rel="noopener">${esc(w.web.replace(/^https?:\/\/(www\.)?/,''))} ↗</a>`:`<a class="lnk" href="https://www.google.com/search?q=${encodeURIComponent(w.producer+' wine estate')}" target="_blank" rel="noopener">Search for ${esc(w.producer)} ↗</a>`}${w.vivino?` · <a class="lnk" href="${esc(w.vivino)}" target="_blank" rel="noopener">Vivino ↗</a>`:''}</dd>
@@ -1225,7 +1341,7 @@ function render(keepSheet){
   $('#main').querySelectorAll('[data-spf]').forEach(b=>b.addEventListener('click',()=>{ spFilter=b.dataset.spf; render(); }));
   const spa=$('#sp-add'); if(spa) spa.addEventListener('click',spiritAdd);
   bindLevels($('#main'));
-  bindAdd(); bindSettings();
+  bindAdd(); bindSettings(); bindDinner(); bindGlance();
   document.querySelectorAll('#main [data-go3]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go3)));
 }
 
