@@ -285,11 +285,13 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .mobile-brand .gear+.gear{margin-left:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .soon{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold-lo);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:6px;font-weight:700}
-.switch[disabled]{opacity:.45;cursor:not-allowed}
+.switch[disabled],.switch[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+#ai-msg.flash{animation:aiflash 1.6s}@keyframes aiflash{0%,60%{color:var(--gold-hi)}}
 .example{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border:1px solid var(--gold-lo);background:var(--teal-2);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:14px;color:var(--mist)}
 .example b{color:var(--cream);font-weight:600}
 .datarow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .danger-note{color:var(--bad)}
+.keyok{display:flex;gap:10px;align-items:center;margin:10px 0 4px;padding:10px 14px;border:1px solid var(--gold-lo);border-radius:12px;background:var(--teal-0);font-size:14px;color:var(--cream)}.keyok>span{flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--teal-1);display:grid;place-items:center;font-weight:700;font-size:14px}.keyok b{color:var(--gold-hi)}
 .ph{position:relative;display:inline-block;flex:none}
 .phx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold-lo);background:rgba(8,30,34,.85);color:var(--cream);font-size:18px;line-height:1;display:grid;place-items:center}
 #ef section{display:flex;flex-direction:column;gap:12px}
@@ -513,20 +515,21 @@ function spiritAdd(){
     </form></div></div>`;
   let cat='Cognac';
   const close=()=>{ layer.innerHTML=''; }; $('#sa-x').addEventListener('click',close); $('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') close(); });
-  layer.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>setCat(b.dataset.cat)));
+  layer.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{ catUser=true; setCat(b.dataset.cat); }));
   const setCat=c=>{ cat=c; layer.querySelectorAll('[data-cat]').forEach(y=>y.setAttribute('aria-pressed',y.dataset.cat===c)); };
-  let busy=false;
+  let busy=false, spRead=false, catUser=false;
   const read=async()=>{ const box=$('#sa-ai'); if(!box||busy) return; busy=true; box.innerHTML='<div class="kind">Reading the label\u2026</div><div class="dots"><i></i><i></i><i></i></div>';
-    try{ const {result:d}=await aiFetch('spirit',photos); busy=false; if(!$('#saf')) return;
+    try{ const {result:d}=await aiFetch('spirit',photos); busy=false; const again=spRead; spRead=true; if(!$('#saf')) return;
       if(!d.is_label){ box.innerHTML='<div class="kind">No label found</div><div>That photo doesn&#39;t seem to show a label. Try again, or type the details in.</div>'; return; }
       const f=id=>$('#sa-'+id); let n=0;
       [['house',d.house],['name',d.name],['age',d.age],['abv',d.abv],['cask',d.cask],['bottled',d.bottled],['region',d.region],['country',d.country],['size',d.size]].forEach(([id,v])=>{ if(aiSet(f(id),v)) n++; });
-      if(d.type&&SPIRIT_TYPES.includes(d.type)) setCat(d.type);
+      if(d.type&&SPIRIT_TYPES.includes(d.type)&&!catUser) setCat(d.type);
       const title=[...new Set([d.house,d.name,d.age].filter(Boolean))].map(esc).join(' ');
-      box.innerHTML=`<div class="kind">Label read${d.confidence==='low'?' · not sure of everything':''} · please check</div><div>${title?title+'. ':''}The ${n} filled-in field${n===1?' is':'s are'} marked in gold.${d.check?' '+esc(d.check):''}${d.kind==='wine'?' This looks like a wine; you can add it under Wine instead.':''}</div>${photos.length>1?'<button type="button" class="linkbtn" id="sa-again" style="align-self:flex-start">Read again using all the photos</button>':''}`;
+      box.innerHTML=`<div class="kind">Label read${d.confidence==='low'?' · not sure of everything':''} · please check</div><div>${title?title+'. ':''}${again?(n?`${n} field${n===1?' was':'s were'} filled in or updated from ${photos.length} photos, marked in gold.`:`Nothing new was found on the ${photos.length} photos.`):`The ${n} filled-in field${n===1?' is':'s are'} marked in gold.`}${d.check?' '+esc(d.check):''}${d.kind==='wine'?' This looks like a wine; you can add it under Wine instead.':''} To read the back label too, add another photo above.</div>`;
     }catch(e){ busy=false; const b=$('#sa-ai'); if(b) b.innerHTML=`<div class="kind">Couldn&#39;t read the label</div><div>${esc(e.message)}</div><button type="button" class="linkbtn" id="sa-again" style="align-self:flex-start">Try again</button>`; }
     const a=$('#sa-again'); if(a) a.addEventListener('click',read); };
-  bindCam(layer,'sa',src=>{ const first=!photos.length; photos.push(src); $('#sa-pv').innerHTML=`<img src="${photos[0]}" alt="Preview">`; if(first) read(); });
+  bindCam(layer,'sa',src=>{ photos.push(src); $('#sa-pv').innerHTML=`<img src="${photos[0]}" alt="Preview">`; read(); });
+  aiWatch($('#saf'));
   $('#saf').addEventListener('submit',e=>{ e.preventDefault(); const v=k=>$('#sa-'+k).value.trim();
     if(!v('house')||!v('name')){ const er=$('#sa-err'); er.hidden=false; er.textContent='Add the house and the name, then try again.'; return; }
     spirits.unshift({id:newId(),cellar:v('cellar'),cat,house:esc(v('house')),name:v('name'),age:v('age')||'Not stated',cask:v('cask')||'Not recorded',abv:+v('abv')||40,bottled:+v('bottled')||null,region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(1,+v('qty')||1),open:[],price:+v('price')||0,cur:v('cur'),bought:new Date().toISOString().slice(0,10),supplier:'Not recorded',shelf:v('shelf')||'Not recorded',notes:[],photos});
@@ -835,13 +838,13 @@ let draft = {colour:'Red', locType:'rack', cur:'ZAR', photos:[]};
 // AI label reading: the photo goes to this app's server, which asks Claude to read it.
 // It needs this device to be connected (Sync between devices) and an Anthropic key: the
 // person's own, saved in Settings and kept on the server, or the app's key set in Cloudflare.
-let ai = {on:true, server:false, own:false, hint:''};
-try{ ai.on=localStorage.getItem('tc-ai')!=='off'; ai.server=localStorage.getItem('tc-ai-server')==='yes'; ai.own=localStorage.getItem('tc-ai-own')==='yes'; }catch(e){}
+let ai = {on:true, server:false, own:false, hint:'', updated:''};
+try{ ai.on=localStorage.getItem('tc-ai')!=='off'; ai.server=localStorage.getItem('tc-ai-server')==='yes'; ai.own=localStorage.getItem('tc-ai-own')==='yes'; const k=JSON.parse(localStorage.getItem('tc-ai-keyinfo')||'{}'); ai.hint=k.hint||''; ai.updated=k.updated||''; }catch(e){}
 const aiHasKey = () => ai.server || ai.own;
 const aiReady = () => ai.on && aiHasKey() && !!sync.token;
-function aiKeep(){ try{ localStorage.setItem('tc-ai-server',ai.server?'yes':'no'); localStorage.setItem('tc-ai-own',ai.own?'yes':'no'); }catch(e){} }
+function aiKeep(){ try{ localStorage.setItem('tc-ai-server',ai.server?'yes':'no'); localStorage.setItem('tc-ai-own',ai.own?'yes':'no'); localStorage.setItem('tc-ai-keyinfo',JSON.stringify({hint:ai.hint,updated:ai.updated})); }catch(e){} }
 async function aiCheck(){ const was=aiHasKey()+'|'+ai.own+'|'+ai.hint;
-  try{ if(sync.token){ const j=await api('/api/label/key'); ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; }
+  try{ if(sync.token){ const j=await api('/api/label/key'); ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; ai.updated=j.updated||''; }
     else { const r=await fetch('/api/status',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(); ai.server=!!j.labels; ai.own=false; } }catch(e){ return; }
   aiKeep(); if(was!==aiHasKey()+'|'+ai.own+'|'+ai.hint){ if(state.view==='settings'&&!$('#layer').innerHTML){ const el=$('#ai-panel'); if(el){ el.outerHTML=aiPanel(); bindAi(); } } else if(state.view==='add'&&!$('#layer').innerHTML&&!(draft.photos&&draft.photos.length)) _render(); } }
 const aiOnText = () => ai.on ? 'On. Photos taken when adding a wine or spirit fill in the details for you.' : 'Off. Turn it on to fill in details from the label photo.';
@@ -849,18 +852,20 @@ function aiPanel(){
   const st = !sync.token ? 'Connect this device under <b>Sync between devices</b> above to use it. The photo is read by your cellar&#39;s own server.'
     : !aiHasKey() ? 'Add an Anthropic API key below to switch it on.' : aiOnText();
   const can = !!sync.token && aiHasKey();
-  const whose = ai.own ? `Labels are read with <b style="color:var(--cream)">your own key</b> (ending ${esc(ai.hint)}), so each one costs about two US cents on your Anthropic account.`
+  const whose = ai.own ? `Labels are read with <b style="color:var(--cream)">your own key</b>, so each one costs about two US cents on your Anthropic account.`
     : ai.server ? 'Labels are read with the app&#39;s shared key. To pay for your own labels instead, add your own key.' : 'You need an Anthropic API key. Make one at console.anthropic.com under Settings, then API keys, and add some credit under Billing.';
   return `<section class="panel" id="ai-panel"><div class="setrow"><div style="min-width:0"><h3>AI label reading</h3><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0;max-width:60ch">Take a photo of a label and the app fills in the producer, wine, vintage, region, grapes and style, plus a suggested drinking window. You check the details before saving.</p><p class="note" id="ai-msg" style="margin:8px 0 0">${st}</p></div>
-  <button type="button" class="switch" id="ai-sw" role="switch" aria-checked="${can&&ai.on}" ${can?'':'aria-disabled="true" disabled'} aria-label="AI label reading"><i></i></button></div>
-  ${sync.token?`<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><h3 style="font-size:20px">Your Anthropic key</h3><p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">${whose} The key is kept on your cellar&#39;s server, not on this device, and is never shown again after you save it.</p>
+  <button type="button" class="switch" id="ai-sw" role="switch" aria-checked="${can&&ai.on}" ${can?'':'aria-disabled="true"'} aria-label="AI label reading"><i></i></button></div>
+  ${sync.token?`<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><h3 style="font-size:20px">Your Anthropic key</h3>${ai.own?`<div class="keyok" role="status"><span aria-hidden="true">✓</span><div><b>Key saved</b>, ending ••${esc(ai.hint)}${ai.updated?`<div class="note">Added ${new Date(ai.updated).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})}</div>`:''}</div></div>`:''}<p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">${whose} The key is kept on your cellar&#39;s server, not on this device, and is never shown again after you save it.</p>
     <form id="ai-kf" class="fgrid" style="margin-top:12px" novalidate autocomplete="off"><label class="wide">${ai.own?'Replace with a new key':'API key'}<input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
     <div class="actions wide"><button class="btn solid" type="submit" id="ai-ksave">Check and save key</button>${ai.own?`<button type="button" class="btn ghost danger" id="ai-kdel">${ai.server?'Remove my key and use the app&#39;s key':'Remove my key'}</button>`:''}</div></form>
     <p class="note" id="ai-kmsg" aria-live="polite" style="margin:8px 0 0"></p></div>`:''}</section>`;
 }
-function bindAi(){ const sw=$('#ai-sw'); if(sw&&!sw.disabled) sw.addEventListener('click',()=>{ ai.on=!ai.on; try{localStorage.setItem('tc-ai',ai.on?'on':'off')}catch(e){} sw.setAttribute('aria-checked',ai.on); $('#ai-msg').innerHTML=aiOnText(); toast(ai.on?'AI label reading is on':'AI label reading is off'); });
+function bindAi(){ const sw=$('#ai-sw'); if(sw) sw.addEventListener('click',()=>{
+    if(sw.getAttribute('aria-disabled')==='true'){ const m=$('#ai-msg'); toast(!sync.token?'Connect this device under Sync first':'Add an Anthropic key first'); m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); (!sync.token?$('#sync-panel'):($('#ai-key')||m)).scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    ai.on=!ai.on; try{localStorage.setItem('tc-ai',ai.on?'on':'off')}catch(e){} sw.setAttribute('aria-checked',ai.on); $('#ai-msg').innerHTML=aiOnText(); toast(ai.on?'AI label reading is on':'AI label reading is off'); });
   const kf=$('#ai-kf'); if(!kf) return; const msg=$('#ai-kmsg');
-  const done=(j,t)=>{ ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; aiKeep(); $('#ai-panel').outerHTML=aiPanel(); bindAi(); toast(t); };
+  const done=(j,t)=>{ ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; ai.updated=j.updated||''; aiKeep(); $('#ai-panel').outerHTML=aiPanel(); bindAi(); toast(t); };
   kf.addEventListener('submit',async e=>{ e.preventDefault(); const inp=$('#ai-key'), key=inp.value.trim(), go=$('#ai-ksave');
     if(!key){ msg.textContent='Paste the key first.'; return; }
     go.disabled=true; msg.textContent='Checking the key with Anthropic…';
@@ -872,11 +877,15 @@ function bindAi(){ const sw=$('#ai-sw'); if(sw&&!sw.disabled) sw.addEventListene
 // Fill a form from what the server read. Only fields it found are changed, and they are marked in gold.
 async function aiFetch(kind,photos){
   if(!navigator.onLine) throw new Error('No signal, so the label can\u2019t be read now. Type the details in instead.');
-  return api('/api/label',{method:'POST',body:{kind,photos:photos.slice(0,3)}});
+  const pick=photos.length>3?[photos[0],...photos.slice(-2)]:photos; // the front label and the latest two
+  return api('/api/label',{method:'POST',body:{kind,photos:pick}});
 }
-function aiSet(el,v){ if(!el||v===null||v===undefined||v==='') return false;
+// Fields the person has typed in are marked data-user and never overwritten.
+function aiSet(el,v){ if(!el||v===null||v===undefined||v===''||el.dataset.user) return false;
   if(el.tagName==='SELECT'){ if(![...el.options].some(o=>o.value===String(v))) return false; }
-  el.value=v; el.classList.add('filled'); return true; }
+  const was=el.classList.contains('filled')?el.value:null; el.value=v; el.classList.add('filled'); return was!==String(v); }
+function aiWatch(form){ form.addEventListener('input',e=>{ if(!e.isTrusted) return; const t=e.target; if(t.matches('input,select,textarea')){ t.dataset.user='1'; t.classList.remove('filled'); } });
+  form.addEventListener('change',e=>{ if(e.isTrusted&&e.target.matches('select')){ e.target.dataset.user='1'; e.target.classList.remove('filled'); } }); }
 function settings(){
   return `${head('Settings','Settings','')}
   ${syncPanel()}
@@ -1059,22 +1068,34 @@ function bindBrand(){ const n=$('#b-name'); if(!n) return; let letterTouched=bra
 function bindSettings(){ bindBrand(); bindData(); bindSync(); bindAi(); aiCheck(); }
 function showStep(n){ draft.step=n; document.querySelectorAll('.pane').forEach(p=>p.hidden=+p.dataset.pane!==n); document.querySelectorAll('.stepper li').forEach(li=>{ const s=+li.dataset.s; if(s===n) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); li.classList.toggle('done',s<n); }); if(n===3){ const e=$('#f-region'); e&&e.dispatchEvent(new Event('input')); } window.scrollTo({top:0,behavior:'smooth'}); }
 let aiBusy=false;
+const WINE_FIELDS=d=>[['producer',d.producer],['name',d.name],['vintage',d.vintage],['grapes',d.grapes],['region',d.region],['country',d.country],['size',d.size],['from',d.drink_from],['to',d.drink_by],['web',d.website]];
 async function aiRead(){ const box=$('#ai-box'); if(!box||aiBusy||!draft.photos.length) return; aiBusy=true;
-  box.innerHTML='<div class="kind">Reading the label\u2026</div><div class="dots"><i></i><i></i><i></i></div>';
+  const again=draft.aiDone, many=draft.photos.length>1, dn=$('#ai-done');
+  const wait=`<div class="kind">${many?'Reading the labels':'Reading the label'}…</div><div class="dots"><i></i><i></i><i></i></div>`;
+  box.innerHTML=wait; if(again&&dn){ dn.hidden=false; dn.innerHTML=wait; }
   try{ const {result:d}=await aiFetch('wine',draft.photos); aiBusy=false; if(!$('#addf')) return;
-    if(!d.is_label){ box.innerHTML='<div class="kind">No label found</div><div>That photo doesn&#39;t seem to show a wine label. Try again with the label filling the frame, or continue and type the details in.</div>'; return; }
+    if(!d.is_label){ const msg='<div class="kind">No label found</div><div>That photo doesn&#39;t seem to show a wine label. Try again with the label filling the frame, or type the details in.</div>'; box.innerHTML=msg; if(again&&dn){ dn.innerHTML=msg+aiBackBtns(); bindBack(); } return; }
     const f=id=>$('#f-'+id); let n=0;
-    [['producer',d.producer],['name',d.name],['vintage',d.vintage],['grapes',d.grapes],['region',d.region],['country',d.country],['size',d.size],['from',d.drink_from],['to',d.drink_by],['web',d.website]].forEach(([id,v])=>{ if(aiSet(f(id),v)) n++; });
-    if(d.style&&RAW[d.style]){ draft.colour=d.style; document.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.colour===d.style)); }
+    WINE_FIELDS(d).forEach(([id,v])=>{ if(aiSet(f(id),v)) n++; });
+    if(d.style&&RAW[d.style]&&!draft.colourUser){ draft.colour=d.style; document.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.colour===d.style)); }
     f('region').dispatchEvent(new Event('input'));
+    draft.aiDone=true;
     const title=[d.producer,d.name,d.vintage||(d.producer||d.name?'NV':'')].filter(Boolean).map(esc).join(' ');
     const spirit=d.kind==='spirit'?' This looks like a spirit; you can add it under Spirits instead.':'';
     const check=d.check?' '+esc(d.check):'';
-    box.innerHTML=`<div class="kind">Label read</div><div>${title||'Some details found'}.${spirit}</div>${draft.photos.length>1?'<button type="button" class="linkbtn" id="ai-again" style="align-self:flex-start">Read again using all the photos</button>':''}`;
-    const again=$('#ai-again'); if(again) again.addEventListener('click',aiRead);
-    showStep(2); const dn=$('#ai-done'); dn.hidden=false;
-    dn.innerHTML=`<div class="kind">Label read${d.confidence==='low'?' · not sure of everything':''} · please check</div><div>${title?title+(d.region?', '+esc(d.region):'')+'. ':''}The ${n} filled-in field${n===1?' is':'s are'} marked in gold.${check}${spirit} Add how many bottles and the price, then continue.</div>`;
-  }catch(e){ aiBusy=false; const b=$('#ai-box'); if(b) b.innerHTML=`<div class="kind">Couldn&#39;t read the label</div><div>${esc(e.message)}</div><button type="button" class="linkbtn" id="ai-again" style="align-self:flex-start">Try again</button>`; const a=$('#ai-again'); if(a) a.addEventListener('click',aiRead); } }
+    const found=WINE_FIELDS(d).filter(([,v])=>v!==null&&v!=='').length;
+    const thin=found<6&&draft.photos.length<3;
+    box.innerHTML=`<div class="kind">Label read</div><div>${title||'Some details found'}.${spirit}</div>`;
+    showStep(2);
+    const what=again?(n?`${n} field${n===1?' was':'s were'} filled in or updated from ${draft.photos.length} photos, marked in gold.`:`Nothing new was found on the ${draft.photos.length} photos.`):`The ${n} filled-in field${n===1?' is':'s are'} marked in gold.`;
+    dn.hidden=false;
+    dn.innerHTML=`<div class="kind">${again?'Labels read':'Label read'}${d.confidence==='low'?' · not sure of everything':''} · please check</div><div>${title?title+(d.region?', '+esc(d.region):'')+'. ':''}${what}${check}${spirit} ${thin?'<b>The label doesn&#39;t say much.</b> Add a photo of the back label and the app fills in what it can from there.':'Add how many bottles and the price, then continue.'}</div>${aiBackBtns()}`;
+    bindBack();
+  }catch(e){ aiBusy=false; const err=`<div class="kind">Couldn&#39;t read the label</div><div>${esc(e.message)}</div><button type="button" class="linkbtn ai-retry" style="align-self:flex-start">Try again</button>`;
+    const b=$('#ai-box'); if(b) b.innerHTML=err; if(again&&dn){ dn.innerHTML=err; } document.querySelectorAll('.ai-retry').forEach(a=>a.addEventListener('click',aiRead)); } }
+// On the Check the details step: add the back label (or the case) and read all the photos together
+const aiBackBtns=()=>draft.photos.length>=6?'':`<div class="actions" style="margin-top:6px"><label class="btn cam" for="back-cam"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photograph the back label</label><input id="back-cam" class="vh" type="file" accept="image/*" capture="environment"><label class="btn ghost cam" for="back-lib">From library</label><input id="back-lib" class="vh" type="file" accept="image/*"></div>`;
+function bindBack(){ const dn=$('#ai-done'); if(!dn) return; bindCam(dn,'back',src=>{ draft.photos.push(src); const st=$('#strip'); if(st) st.innerHTML=draft.photos.slice(1).map(x=>`<img src="${x}" alt="Extra photo">`).join(''); aiRead(); }); }
 function add(){
   const boxIds=[...new Set(wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))];
   const cur=(CELLARS.some(c=>c.id===draft.cellar)&&draft.cellar)||homeCellar();
@@ -1154,9 +1175,10 @@ function bindAdd(){
   const f=$('#addf'); if(!f) return;
   const upd=()=>{ const p=parseFloat($('#f-price').value), c=$('#f-cur').value; $('#zar').textContent = p&&c!=='ZAR' ? `≈ ${R(p*RATES[c])} per bottle at today&#39;s rate` : ''; };
   $('#f-price').addEventListener('input',upd); $('#f-cur').addEventListener('change',e=>{draft.cur=e.target.value;upd();});
-  f.querySelectorAll('[data-colour]').forEach(b=>b.addEventListener('click',()=>{draft.colour=b.dataset.colour; f.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+  aiWatch(f);
+  f.querySelectorAll('[data-colour]').forEach(b=>b.addEventListener('click',()=>{draft.colour=b.dataset.colour; draft.colourUser=true; f.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
   f.querySelectorAll('[data-loc]').forEach(b=>b.addEventListener('click',()=>{draft.locType=b.dataset.loc; f.querySelectorAll('[data-loc]').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('#loc-rack').hidden=draft.locType!=='rack'; $('#loc-box').hidden=draft.locType!=='box';}));
-  bindCam(f,'add',src=>{ const first=!draft.photos.length; draft.step=1; draft.photos.push(src); if(first&&aiReady()) setTimeout(aiRead); $('#pv').innerHTML=`<img src="${draft.photos[0]}" alt="Label preview">`; $('#strip').innerHTML=draft.photos.slice(1).map(x=>`<img src="${x}" alt="Extra photo">`).join(''); });
+  bindCam(f,'add',src=>{ const first=!draft.photos.length; draft.step=1; draft.photos.push(src); if(aiReady()) setTimeout(aiRead); $('#pv').innerHTML=`<img src="${draft.photos[0]}" alt="Label preview">`; $('#strip').innerHTML=draft.photos.slice(1).map(x=>`<img src="${x}" alt="Extra photo">`).join(''); });
   const sg=()=>{ if(draft.locType!=='rack') return; const w={colour:draft.colour,region:v0('region'),country:v0('country'),qty:+v0('qty')||1,cellar:v0('cellar')}; draft.sp=suggestSpot(w); $('#sg-text').textContent=spotText(draft.sp,w.qty); $('#sg-use').hidden=!draft.sp; };
   const v0=id=>($('#f-'+id)||{value:''}).value.trim();
   ['region','country','qty'].forEach(id=>$('#f-'+id).addEventListener('input',sg));
@@ -1465,7 +1487,7 @@ function syncNote(){ const n=$('#saved-note'); if(n) n.textContent=!sync.token?'
   const s=$('#s-status'); if(s) s.innerHTML=syncStatus(); }
 function syncStatus(){ return syncing?'Syncing now…':sync.error==='offline'?'No signal. Changes are saved here and will sync when you are back online.':sync.error?`<span class="danger-note">${esc(sync.error)}</span>`:`Last synced ${ago(sync.last)}.`; }
 function guessName(){ const u=navigator.userAgent; if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)) return 'iPad'; if(/iPhone/.test(u)) return 'iPhone'; if(/Android/.test(u)) return 'Android phone'; if(/Macintosh/.test(u)) return 'Mac'; if(/Windows/.test(u)) return 'Windows computer'; return 'This device'; }
-async function forgetDevice(msg){ sync={token:null,device:null,name:'',cursor:0,hashes:{},last:null,error:msg||''}; ai.own=false; ai.hint=''; aiKeep(); pairCode=null; await saveSync(); syncNote(); if(state.view==='settings') _render(); }
+async function forgetDevice(msg){ sync={token:null,device:null,name:'',cursor:0,hashes:{},last:null,error:msg||''}; ai.own=false; ai.hint=''; ai.updated=''; aiKeep(); pairCode=null; await saveSync(); syncNote(); if(state.view==='settings') _render(); }
 function syncPanel(){
   if(!sync.token) return `<section class="panel" id="sync-panel"><h3>Sync between devices</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Keep your iPhone, iPad and Mac in step, with a copy of the cellar kept safe online as a backup. For your first device, enter the invite code you were given. For another device, enter the code shown on a device that is already connected.</p>
     ${sync.error?`<p class="note danger-note" style="margin:10px 0 0">${esc(sync.error)}</p>`:''}

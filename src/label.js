@@ -63,7 +63,8 @@ const SYSTEM = `You read wine and spirit labels from photos for a private cellar
 Fill in only what the label shows or what is well established for this exact bottle. Leave a field null rather than guess.
 Use the spelling on the label for names. Write regions and countries in English (for example "Stellenbosch", "South Africa", "Bordeaux", "France").
 For wine, suggest a realistic drinking window for this wine and vintage, counting from the current year when it is already ready.
-The photos may show the front label, the back label or the case.`;
+The photos may show the front label, the back label or the case of the same bottle. Combine them: the back label often names the grapes,
+region, alcohol and producer details that the front leaves out. Where photos disagree, prefer the clearer one.`;
 
 const sniff = b64 => b64.startsWith('/9j/') ? 'image/jpeg' : b64.startsWith('iVBOR') ? 'image/png' : b64.startsWith('R0lGOD') ? 'image/gif' : b64.startsWith('UklGR') ? 'image/webp' : null;
 
@@ -125,7 +126,7 @@ export async function readLabel(request, env, me, { body, json, HttpError }) {
       fallbacks: 'default',
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMAS[kind] } },
       system: SYSTEM,
-      messages: [{ role: 'user', content: [...images, { type: 'text', text: `Read this ${kind} label. The current year is ${new Date().getUTCFullYear()}.` }] }],
+      messages: [{ role: 'user', content: [...images, { type: 'text', text: `Read this ${kind} label${images.length > 1 ? ` from these ${images.length} photos of the same bottle` : ''}. The current year is ${new Date().getUTCFullYear()}.` }] }],
     });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new HttpError(502, own ? 'Anthropic no longer accepts the key saved in Settings. Add a new one there.' : 'The Anthropic API key on the server was not accepted. Check the ANTHROPIC_API_KEY secret.');
