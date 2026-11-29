@@ -11,6 +11,12 @@
 //   docs:   one row per record (a wine, a spirit, a rack, a cellar, a box, the name), as JSON.
 //           data is NULL for a deleted record. seq rises with every change, per account.
 //   photos: label and table photos, stored once each, by the hash of their content.
+//
+// Label reading (src/label.js)
+//   POST /api/label reads a label photo with Claude for a connected device. It needs the
+//   ANTHROPIC_API_KEY secret, which never leaves the server.
+
+import { readLabel } from './label.js';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
@@ -27,6 +33,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS docs (account TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT, seq INTEGER NOT NULL, updated TEXT NOT NULL, device TEXT, PRIMARY KEY (account, kind, id))`,
   `CREATE INDEX IF NOT EXISTS docs_seq ON docs (account, seq)`,
   `CREATE TABLE IF NOT EXISTS photos (account TEXT NOT NULL, hash TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (account, hash))`,
+  `CREATE TABLE IF NOT EXISTS label_reads (account TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (account, day))`,
 ];
 let schemaReady = false;
 
@@ -53,12 +60,13 @@ const now = () => new Date().toISOString();
 async function route(request, env, url) {
   const m = request.method;
   const p = url.pathname.replace(/\/+$/, '');
-  if (m === 'GET' && p === '/api/status') return json({ ok: true, invites: !!env.INVITE_CODE });
+  if (m === 'GET' && p === '/api/status') return json({ ok: true, invites: !!env.INVITE_CODE, labels: !!env.ANTHROPIC_API_KEY });
   if (m === 'POST' && p === '/api/join') return join(request, env);
 
   const me = await auth(request, env);
   if (m === 'POST' && p === '/api/pair') return pair(env, me);
   if (m === 'POST' && p === '/api/sync') return sync(request, env, me);
+  if (m === 'POST' && p === '/api/label') return readLabel(request, env, me, { body, json, HttpError });
   if (m === 'POST' && p === '/api/photos/missing') return photosMissing(request, env, me);
   const ph = p.match(/^\/api\/photos\/([a-f0-9]{64})$/);
   if (ph && m === 'PUT') return photoPut(request, env, me, ph[1]);
