@@ -290,6 +290,7 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .example b{color:var(--cream);font-weight:600}
 .datarow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .danger-note{color:var(--bad)}
+.keyok{display:flex;gap:10px;align-items:center;margin:10px 0 4px;padding:10px 14px;border:1px solid var(--gold-lo);border-radius:12px;background:var(--teal-0);font-size:14px;color:var(--cream)}.keyok>span{flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--teal-1);display:grid;place-items:center;font-weight:700;font-size:14px}.keyok b{color:var(--gold-hi)}
 .ph{position:relative;display:inline-block;flex:none}
 .phx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold-lo);background:rgba(8,30,34,.85);color:var(--cream);font-size:18px;line-height:1;display:grid;place-items:center}
 #ef section{display:flex;flex-direction:column;gap:12px}
@@ -720,13 +721,13 @@ let draft = {colour:'Red', locType:'rack', cur:'ZAR', photos:[]};
 // AI label reading: the photo goes to this app's server, which asks Claude to read it.
 // It needs this device to be connected (Sync between devices) and an Anthropic key: the
 // person's own, saved in Settings and kept on the server, or the app's key set in Cloudflare.
-let ai = {on:true, server:false, own:false, hint:''};
-try{ ai.on=localStorage.getItem('tc-ai')!=='off'; ai.server=localStorage.getItem('tc-ai-server')==='yes'; ai.own=localStorage.getItem('tc-ai-own')==='yes'; }catch(e){}
+let ai = {on:true, server:false, own:false, hint:'', updated:''};
+try{ ai.on=localStorage.getItem('tc-ai')!=='off'; ai.server=localStorage.getItem('tc-ai-server')==='yes'; ai.own=localStorage.getItem('tc-ai-own')==='yes'; const k=JSON.parse(localStorage.getItem('tc-ai-keyinfo')||'{}'); ai.hint=k.hint||''; ai.updated=k.updated||''; }catch(e){}
 const aiHasKey = () => ai.server || ai.own;
 const aiReady = () => ai.on && aiHasKey() && !!sync.token;
-function aiKeep(){ try{ localStorage.setItem('tc-ai-server',ai.server?'yes':'no'); localStorage.setItem('tc-ai-own',ai.own?'yes':'no'); }catch(e){} }
+function aiKeep(){ try{ localStorage.setItem('tc-ai-server',ai.server?'yes':'no'); localStorage.setItem('tc-ai-own',ai.own?'yes':'no'); localStorage.setItem('tc-ai-keyinfo',JSON.stringify({hint:ai.hint,updated:ai.updated})); }catch(e){} }
 async function aiCheck(){ const was=aiHasKey()+'|'+ai.own+'|'+ai.hint;
-  try{ if(sync.token){ const j=await api('/api/label/key'); ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; }
+  try{ if(sync.token){ const j=await api('/api/label/key'); ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; ai.updated=j.updated||''; }
     else { const r=await fetch('/api/status',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(); ai.server=!!j.labels; ai.own=false; } }catch(e){ return; }
   aiKeep(); if(was!==aiHasKey()+'|'+ai.own+'|'+ai.hint){ if(state.view==='settings'&&!$('#layer').innerHTML){ const el=$('#ai-panel'); if(el){ el.outerHTML=aiPanel(); bindAi(); } } else if(state.view==='add'&&!$('#layer').innerHTML&&!(draft.photos&&draft.photos.length)) _render(); } }
 const aiOnText = () => ai.on ? 'On. Photos taken when adding a wine or spirit fill in the details for you.' : 'Off. Turn it on to fill in details from the label photo.';
@@ -734,18 +735,18 @@ function aiPanel(){
   const st = !sync.token ? 'Connect this device under <b>Sync between devices</b> above to use it. The photo is read by your cellar&#39;s own server.'
     : !aiHasKey() ? 'Add an Anthropic API key below to switch it on.' : aiOnText();
   const can = !!sync.token && aiHasKey();
-  const whose = ai.own ? `Labels are read with <b style="color:var(--cream)">your own key</b> (ending ${esc(ai.hint)}), so each one costs about two US cents on your Anthropic account.`
+  const whose = ai.own ? `Labels are read with <b style="color:var(--cream)">your own key</b>, so each one costs about two US cents on your Anthropic account.`
     : ai.server ? 'Labels are read with the app&#39;s shared key. To pay for your own labels instead, add your own key.' : 'You need an Anthropic API key. Make one at console.anthropic.com under Settings, then API keys, and add some credit under Billing.';
   return `<section class="panel" id="ai-panel"><div class="setrow"><div style="min-width:0"><h3>AI label reading</h3><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0;max-width:60ch">Take a photo of a label and the app fills in the producer, wine, vintage, region, grapes and style, plus a suggested drinking window. You check the details before saving.</p><p class="note" id="ai-msg" style="margin:8px 0 0">${st}</p></div>
   <button type="button" class="switch" id="ai-sw" role="switch" aria-checked="${can&&ai.on}" ${can?'':'aria-disabled="true" disabled'} aria-label="AI label reading"><i></i></button></div>
-  ${sync.token?`<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><h3 style="font-size:20px">Your Anthropic key</h3><p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">${whose} The key is kept on your cellar&#39;s server, not on this device, and is never shown again after you save it.</p>
+  ${sync.token?`<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><h3 style="font-size:20px">Your Anthropic key</h3>${ai.own?`<div class="keyok" role="status"><span aria-hidden="true">✓</span><div><b>Key saved</b>, ending ••${esc(ai.hint)}${ai.updated?`<div class="note">Added ${new Date(ai.updated).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})}</div>`:''}</div></div>`:''}<p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">${whose} The key is kept on your cellar&#39;s server, not on this device, and is never shown again after you save it.</p>
     <form id="ai-kf" class="fgrid" style="margin-top:12px" novalidate autocomplete="off"><label class="wide">${ai.own?'Replace with a new key':'API key'}<input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
     <div class="actions wide"><button class="btn solid" type="submit" id="ai-ksave">Check and save key</button>${ai.own?`<button type="button" class="btn ghost danger" id="ai-kdel">${ai.server?'Remove my key and use the app&#39;s key':'Remove my key'}</button>`:''}</div></form>
     <p class="note" id="ai-kmsg" aria-live="polite" style="margin:8px 0 0"></p></div>`:''}</section>`;
 }
 function bindAi(){ const sw=$('#ai-sw'); if(sw&&!sw.disabled) sw.addEventListener('click',()=>{ ai.on=!ai.on; try{localStorage.setItem('tc-ai',ai.on?'on':'off')}catch(e){} sw.setAttribute('aria-checked',ai.on); $('#ai-msg').innerHTML=aiOnText(); toast(ai.on?'AI label reading is on':'AI label reading is off'); });
   const kf=$('#ai-kf'); if(!kf) return; const msg=$('#ai-kmsg');
-  const done=(j,t)=>{ ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; aiKeep(); $('#ai-panel').outerHTML=aiPanel(); bindAi(); toast(t); };
+  const done=(j,t)=>{ ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; ai.updated=j.updated||''; aiKeep(); $('#ai-panel').outerHTML=aiPanel(); bindAi(); toast(t); };
   kf.addEventListener('submit',async e=>{ e.preventDefault(); const inp=$('#ai-key'), key=inp.value.trim(), go=$('#ai-ksave');
     if(!key){ msg.textContent='Paste the key first.'; return; }
     go.disabled=true; msg.textContent='Checking the key with Anthropic…';
@@ -1349,7 +1350,7 @@ function syncNote(){ const n=$('#saved-note'); if(n) n.textContent=!sync.token?'
   const s=$('#s-status'); if(s) s.innerHTML=syncStatus(); }
 function syncStatus(){ return syncing?'Syncing now…':sync.error==='offline'?'No signal. Changes are saved here and will sync when you are back online.':sync.error?`<span class="danger-note">${esc(sync.error)}</span>`:`Last synced ${ago(sync.last)}.`; }
 function guessName(){ const u=navigator.userAgent; if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)) return 'iPad'; if(/iPhone/.test(u)) return 'iPhone'; if(/Android/.test(u)) return 'Android phone'; if(/Macintosh/.test(u)) return 'Mac'; if(/Windows/.test(u)) return 'Windows computer'; return 'This device'; }
-async function forgetDevice(msg){ sync={token:null,device:null,name:'',cursor:0,hashes:{},last:null,error:msg||''}; ai.own=false; ai.hint=''; aiKeep(); pairCode=null; await saveSync(); syncNote(); if(state.view==='settings') _render(); }
+async function forgetDevice(msg){ sync={token:null,device:null,name:'',cursor:0,hashes:{},last:null,error:msg||''}; ai.own=false; ai.hint=''; ai.updated=''; aiKeep(); pairCode=null; await saveSync(); syncNote(); if(state.view==='settings') _render(); }
 function syncPanel(){
   if(!sync.token) return `<section class="panel" id="sync-panel"><h3>Sync between devices</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Keep your iPhone, iPad and Mac in step, with a copy of the cellar kept safe online as a backup. For your first device, enter the invite code you were given. For another device, enter the code shown on a device that is already connected.</p>
     ${sync.error?`<p class="note danger-note" style="margin:10px 0 0">${esc(sync.error)}</p>`:''}
