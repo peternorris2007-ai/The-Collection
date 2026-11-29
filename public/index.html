@@ -108,6 +108,10 @@ h3{font-family:var(--serif);font-weight:600;font-size:21px;margin:0;line-height:
 .slot.full{border:0}
 .slot.full:hover{outline:2px solid var(--gold-hi)}
 .rowlab{display:grid;gap:5px;font-size:10px;color:var(--mute);margin-top:6px;text-align:center}
+.movebar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--teal-2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px;color:var(--mist)}
+.movebar.on{border-color:var(--gold);color:var(--cream);position:sticky;top:8px;z-index:5}
+.slot.picked{outline:3px solid var(--gold-hi);outline-offset:2px;transform:scale(.88)}
+.movebar.on ~ .racks .slot:not(.full), .slot[data-mv]:not(.full){cursor:pointer}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mist)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
@@ -635,7 +639,7 @@ function ensureCellar(){ if(!CELLARS.length) CELLARS.push({id:'c'+newId().toStri
 function switcher(){ if(!multi()) return ''; return `<div class="cellars" role="group" aria-label="Choose a cellar"><button data-cellar="all" aria-pressed="${state.cellar==='all'}">All cellars <span>${wines.reduce((a,w)=>a+w.qty,0)}</span></button>${CELLARS.map(c=>`<button data-cellar="${esc(c.id)}" aria-pressed="${state.cellar===c.id}">${esc(c.name)} <span>${wines.filter(w=>w.cellar===c.id).reduce((a,w)=>a+w.qty,0)}</span></button>`).join('')}</div>`; }
 try{ const v=localStorage.getItem('tc-view'); if(v) state.view=v; }catch(e){}
 
-function go(v){ state.view=v; try{localStorage.setItem('tc-view',v)}catch(e){} render(); window.scrollTo(0,0); }
+function go(v){ if(v!=='map') moving={on:false,pick:null}; state.view=v; try{localStorage.setItem('tc-view',v)}catch(e){} render(); window.scrollTo(0,0); }
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 
 const head = (eyebrow,title,lede) => `<div class="mobile-brand"><span data-logo2></span><div><div class="wm">${esc(brand.name).toUpperCase()}</div><div class="sub">${esc(brand.sub)}</div></div><button class="gear" data-go3="guide" aria-label="Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></svg></button><button class="gear" data-go3="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>${!['add','settings'].includes(state.view)?switcher():''}<header><div class="eyebrow">${eyebrow}${!['add','settings'].includes(state.view)?` · ${state.cellar==='all'?(multi()?'All cellars':esc(cname(homeCellar()))):esc(cname(state.cellar))}`:''}</div><h1>${title}</h1>${lede?`<p class="lede">${lede}</p>`:''}</header>`;
@@ -728,8 +732,12 @@ function drink(){
 
 const dep = r => r.type==='bin'?1:(r.depth||1);
 const cap = r => r.rows*r.slots*dep(r);
-function occupancy(skip, racks){ racks=racks||RACKS; const fill={}; const over={}; wines.forEach(w=>{ if(w.loc.type!=='rack'||w===skip) return; const r=racks.find(x=>x.id===w.loc.rack); if(!r) return; let row=Math.max(1,w.loc.row), slot=Math.max(1,w.loc.slot); if(slot>r.slots){slot=1;row++;}
-    for(let n=0;n<w.qty;n++){ while(row<=r.rows && (fill[`${r.id}-${row}-${slot}`]||[]).length>=dep(r)){ slot++; if(slot>r.slots){slot=1;row++;} } if(row>r.rows){ over[w.id]=(over[w.id]||0)+(w.qty-n); return; } (fill[`${r.id}-${row}-${slot}`] ||= []).push(w); } });
+// A wine's bottles fill along the rows from its first slot, unless some were moved by hand (loc.spots: one [row,slot] per bottle).
+function occupancy(skip, racks){ racks=racks||RACKS; const fill={}; const over={}; const placed={};
+  wines.forEach(w=>{ if(w.loc.type!=='rack'||w===skip||!Array.isArray(w.loc.spots)) return; const r=racks.find(x=>x.id===w.loc.rack); if(!r||r.type==='bin') return;
+    w.loc.spots.slice(0,w.qty).forEach(sp=>{ const [row,slot]=sp||[]; if(!(row>=1&&row<=r.rows&&slot>=1&&slot<=r.slots)) return; const k=`${r.id}-${row}-${slot}`; if((fill[k]||[]).length>=dep(r)) return; (fill[k] ||= []).push(w); placed[w.id]=(placed[w.id]||0)+1; }); });
+  wines.forEach(w=>{ if(w.loc.type!=='rack'||w===skip) return; const r=racks.find(x=>x.id===w.loc.rack); if(!r) return; let row=Math.max(1,w.loc.row), slot=Math.max(1,w.loc.slot); if(slot>r.slots){slot=1;row++;}
+    for(let n=placed[w.id]||0;n<w.qty;n++){ while(row<=r.rows && (fill[`${r.id}-${row}-${slot}`]||[]).length>=dep(r)){ slot++; if(slot>r.slots){slot=1;row++;} } if(row>r.rows){ over[w.id]=(over[w.id]||0)+(w.qty-n); return; } (fill[`${r.id}-${row}-${slot}`] ||= []).push(w); } });
   Object.defineProperty(fill,'_over',{value:over}); return fill; }
 const slotFull = (r,occ,k) => (occ[k]||[]).length>=dep(r);
 function freeCount(rack,occ){ let n=0; for(let row=1;row<=rack.rows;row++) for(let s=1;s<=rack.slots;s++) n+=dep(rack)-(occ[`${rack.id}-${row}-${s}`]||[]).length; return n; }
@@ -753,21 +761,42 @@ function tidyFindings(){ const out=[]; const occ=occupancy();
   return out; }
 function moveWine(id){ const w=wines.find(x=>x.id===id); const sp=suggestSpot(w,w); if(!sp){ toast('No free slots in a matching rack.'); return; } const from=where(w); w.loc={type:'rack',rack:sp.rack,row:sp.row,slot:sp.slot}; render(); toast(`Moved to Rack ${sp.rack}, row ${sp.row}, slot ${sp.slot}`); }
 
+// Move mode on the racks page: tap a bottle to pick it up, then tap an empty slot (or another bottle to swap)
+let moving={on:false,pick:null};
+function spotsOf(w,occ){ const out=[]; const r=RACKS.find(x=>x.id===w.loc.rack); if(!r) return out;
+  for(let row=1;row<=r.rows;row++) for(let s=1;s<=r.slots;s++) (occ[`${r.id}-${row}-${s}`]||[]).forEach(x=>{ if(x===w) out.push([row,s]); }); return out; }
+function pinSpots(w,spots){ spots.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); w.loc.spots=spots; const first=spots[0]; if(first){ w.loc.row=first[0]; w.loc.slot=first[1]; } }
+function moveTap(rid,row,slot){ const r=RACKS.find(x=>x.id===rid); const occ=occupancy(); const here=occ[`${rid}-${row}-${slot}`]||[];
+  if(!moving.pick){ if(!here.length) return; const w=here[here.length-1]; moving.pick={id:w.id,rack:rid,row,slot}; render(); return; }
+  const p=moving.pick; if(p.rack===rid&&p.row===row&&p.slot===slot){ moving.pick=null; render(); return; }
+  const w=wines.find(x=>x.id===p.id); if(!w){ moving.pick=null; render(); return; }
+  if(rid!==p.rack){ toast('Bottles move within one rack here. To move a wine to another rack, open it and use Edit details.'); return; }
+  const ws=spotsOf(w,occ); const i=ws.findIndex(s=>s[0]===p.row&&s[1]===p.slot); if(i<0){ moving.pick=null; render(); return; }
+  if(here.length<dep(r)){ ws[i]=[row,slot]; pinSpots(w,ws); moving.pick=null; render(); toast(`Moved to row ${row}, slot ${slot}`); return; }
+  const o=here[here.length-1]; if(o===w){ moving.pick=null; render(); return; }
+  const os=spotsOf(o,occ); const j=os.findIndex(s=>s[0]===row&&s[1]===slot); ws[i]=[row,slot]; if(j>=0) os[j]=[p.row,p.slot];
+  pinSpots(w,ws); pinSpots(o,os); moving.pick=null; render(); toast(`Swapped: row ${p.row}, slot ${p.slot} and row ${row}, slot ${slot}`); }
 function map(){
   const fill=occupancy();
+  if(moving.pick && !wines.some(w=>w.id===moving.pick.id)) moving.pick=null;
   const rackHTML = r=>{ const d=dep(r); let used=0, cells='';
     if(r.type==='bin'){ const inside={}; for(let s2=1;s2<=r.slots;s2++){ (fill[`${r.id}-1-${s2}`]||[]).forEach(w=>{ used++; inside[w.id]=(inside[w.id]||0)+1; }); }
       const ws=Object.keys(inside).map(id=>wines.find(w=>w.id===+id));
       return `<section class="rack bin"><header><h3>${esc(r.label)}</h3><span>${used} of ${r.capacity} bottles <button class="linkbtn" data-rack="${r.id}">Edit</button></span></header><div class="binbar">${ws.map(w=>`<i style="flex:${inside[w.id]};background:${RAW[w.colour]}"></i>`).join('')}<i style="flex:${Math.max(0,r.capacity-used)}"></i></div><ul class="binlist">${ws.map(w=>`<li><button class="linkbtn" data-open="${w.id}">${esc(w.producer)} ${esc(w.name)} ${w.vintage||'NV'}</button><span>×${inside[w.id]}</span></li>`).join('')||'<li class="note">Empty</li>'}</ul></section>`; }
     for(let row=1;row<=r.rows;row++) for(let s2=1;s2<=r.slots;s2++){ const here=fill[`${r.id}-${row}-${s2}`]||[]; const w=here[0]; used+=here.length;
+      const pk=moving.pick&&moving.pick.rack===r.id&&moving.pick.row===row&&moving.pick.slot===s2;
+      if(moving.on){ cells += `<button class="slot${w?' full':''}${pk?' picked':''}" ${w?`style="background:${RAW[here[here.length-1].colour]}"`:''} data-mv="${r.id}|${row}|${s2}" aria-label="${w?esc(here[here.length-1].producer+' '+here[here.length-1].name)+', ':'Empty, '}row ${row}, slot ${s2}${pk?', picked up':''}">${d>1&&w?`<em>${here.length}</em>`:''}</button>`; continue; }
       cells += w ? `<button class="slot full" style="background:${RAW[w.colour]}" data-open="${w.id}" title="${esc(w.producer+' '+w.name+' '+(w.vintage||'NV'))} · row ${row}, slot ${s2}${d>1?` · ${here.length} of ${d} deep`:''}" aria-label="${esc(w.producer+' '+w.name)}, row ${row}, slot ${s2}">${d>1?`<em>${here.length}</em>`:''}</button>` : `<span class="slot" title="Empty · row ${row}, slot ${s2}"></span>`; }
     return `<section class="rack"><header><h3>${esc(r.label)}</h3><span>${used} of ${cap(r)} bottles${d>1?` · ${d} deep`:''} <button class="linkbtn" data-rack="${r.id}">Edit</button></span></header><div class="slots" style="grid-template-columns:repeat(${r.slots},1fr)">${cells}</div></section>`; };
   const racks = (state.cellar==='all'?CELLARS:CELLARS.filter(c=>c.id===state.cellar)).map(c=>`${showAll()?`<h2>${esc(c.name)} <span class="note" style="font-family:var(--sans);font-size:13px">${esc(c.place||'')}</span></h2>`:''}<div class="racks">${RACKS.filter(r=>r.cellar===c.id).map(rackHTML).join('')}<button class="addrack" data-newrack="${c.id}">+ Add a rack</button></div>`).join('');
   const boxIds = [...new Set(vis().filter(w=>w.loc.type==='box').map(w=>w.loc.box))].sort((a,b)=>a-b);
   const boxes = boxIds.map(id=>{ const inside=wines.filter(w=>w.loc.type==='box'&&w.loc.box===id); const n=inside.reduce((a,w)=>a+w.qty,0);
     return `<div class="box"><div class="top"><span class="boxno">Box ${id}</span><span class="sm" style="color:var(--mist);font-size:12px">${n} bottles</span></div><div class="note">${showAll()?esc(cname(inside[0].cellar))+' · ':''}${esc(BOXES[id]||'')}</div><ul>${inside.map(w=>`<li><span>${esc(w.producer)} ${esc(w.name)} ${w.vintage||'NV'}</span><span>×${w.qty}</span></li>`).join('')}</ul><div class="actions"><button class="btn" data-unpack="${id}">Unpack into racks</button></div></div>`; }).join('');
+  const pw=moving.pick&&wines.find(w=>w.id===moving.pick.id);
+  const bar=`<div class="movebar${moving.on?' on':''}">${moving.on?`<span>${pw?`Picked up <b>${esc(pw.producer)} ${esc(pw.name)}</b> from row ${moving.pick.row}, slot ${moving.pick.slot}. Now tap the slot it should go to.`:'Tap a bottle to pick it up, then tap the empty slot where it should go. Tap another bottle to swap the two.'}</span><button class="btn solid" data-mvdone>Done</button>`:`<span>Bottles in the wrong place?</span><button class="btn" data-mvon>Move bottles</button>`}</div>`;
   return `${head('Racks & boxes','Where everything is','Tap a bottle in a rack to open it. When the racks are full, wine goes into numbered boxes, and you can unpack a box into empty rack slots later.')}
-  ${tidyPanel()}
+  ${bar}
+  ${moving.on?'':tidyPanel()}
   <div class="legend">${Object.keys(RAW).map(k=>`<span><i style="background:${RAW[k]}"></i>${k}</span>`).join('')}<span><i style="border:1px solid var(--line);background:var(--teal-0)"></i>Empty slot</span></div>
   ${racks}
   <h2>Boxes</h2>
@@ -1303,6 +1332,7 @@ function editor(kind,id){
       y.cellar=v('cellar');
       const r=RACKS.find(q=>q.id===v('rack')&&q.cellar===y.cellar);
       y.loc=v('lt')==='rack'&&r?{type:'rack',rack:r.id,row:r.type==='bin'?1:Math.min(r.rows,Math.max(1,num('row',1)|0)),slot:r.type==='bin'?1:Math.min(r.slots,Math.max(1,num('slot',1)|0))}:{type:'box',box:Math.max(1,num('box',1)|0)};
+      if(x.loc.spots&&y.loc.type==='rack'&&y.loc.rack===x.loc.rack&&y.loc.row===x.loc.row&&y.loc.slot===x.loc.slot) y.loc.spots=x.loc.spots;
     } else Object.assign(y,{cat:v('cat'),house:esc(v('house'))||x.house,name:v('name')||x.name,age:v('age')||'Not stated',abv:num('abv',x.abv),cask:v('cask')||'Not recorded',bottled:parseInt(v('bottled'))||null,region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(0,Math.round(num('qty',x.qty))),cellar:v('cellar'),shelf:v('shelf')||'Not recorded'});
     Object.assign(y,{price:Math.max(0,num('price',x.price)),cur:v('cur'),bought:v('bought')||x.bought,supplier:v('supplier')||'Not recorded',web:v('web')?(/^https?:\/\//i.test(v('web'))?v('web'):'https://'+v('web')):'',photos});
     if(isWine&&y.loc.type==='rack'){ const i=arr.indexOf(x); arr[i]=y; const over=(occupancy()._over||{})[y.id]; arr[i]=x;
@@ -1333,6 +1363,9 @@ function render(keepSheet){
   $('#main').querySelectorAll('[data-cellar]').forEach(b=>b.addEventListener('click',()=>{ state.cellar=b.dataset.cellar; try{localStorage.setItem('tc-cellar',state.cellar)}catch(e){} render(); }));
   $('#main').querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>moveWine(+b.dataset.move)));
   $('#main').querySelectorAll('[data-unpack]').forEach(b=>b.addEventListener('click',()=>unpack(+b.dataset.unpack)));
+  $('#main').querySelectorAll('[data-mv]').forEach(b=>b.addEventListener('click',()=>{ const [rid,row,slot]=b.dataset.mv.split('|'); moveTap(rid,+row,+slot); }));
+  $('#main').querySelectorAll('[data-mvon]').forEach(b=>b.addEventListener('click',()=>{ moving={on:true,pick:null}; render(); }));
+  $('#main').querySelectorAll('[data-mvdone]').forEach(b=>b.addEventListener('click',()=>{ moving={on:false,pick:null}; render(); toast('Bottle positions saved'); }));
   $('#main').querySelectorAll('[data-rack]').forEach(b=>b.addEventListener('click',()=>rackEditor(b.dataset.rack)));
   $('#main').querySelectorAll('[data-newrack]').forEach(b=>b.addEventListener('click',()=>rackEditor(null,b.dataset.newrack)));
   $('#main').querySelectorAll('[data-editcellar]').forEach(b=>b.addEventListener('click',()=>cellarEditor(b.dataset.editcellar)));
