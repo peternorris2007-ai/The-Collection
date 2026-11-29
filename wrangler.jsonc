@@ -1,0 +1,9 @@
+// Cloudflare settings: serve the app in public/ as static files (free plan, no server code).
+{
+  "name": "the-collection",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  }
+}

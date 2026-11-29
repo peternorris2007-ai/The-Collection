@@ -20,32 +20,32 @@ On iPhone and iPad, use the app from the home-screen icon. Apple may clear data 
 - **Android:** open the address in Chrome, then tap **Install app** (or ⋮ → Install app).
 - **Mac:** in Safari, choose File → **Add to Dock**. In Chrome, use the install icon in the address bar.
 
-## Putting it online with Cloudflare Pages (free)
+## Putting it online with Cloudflare (free)
 
-The app is plain HTML, CSS and JavaScript with no build step.
+The app is plain HTML, CSS and JavaScript in `public/`, with no build step. `wrangler.jsonc` tells Cloudflare to serve that folder.
 
-1. Sign in to the Cloudflare dashboard and open **Workers & Pages**.
-2. Choose **Create** → **Pages** → **Connect to Git**, and pick this repository.
-3. Set it up as follows:
-   - Production branch: `main`
-   - Framework preset: **None**
+1. In the Cloudflare dashboard, open **Workers & Pages** and choose **Create application**.
+2. Choose to import a Git repository and pick this repository.
+3. Use these settings:
+   - Project name: `the-collection` (it must match `name` in `wrangler.jsonc`)
    - Build command: leave empty
-   - Build output directory: `/`
-4. Choose **Save and Deploy**. The app is then live at `https://<project-name>.pages.dev`.
+   - Deploy command: `npx wrangler deploy`
+4. Choose **Deploy**. The app is then live at `https://the-collection.<your-subdomain>.workers.dev`.
 
-Every change merged into `main` goes live automatically. Each pull request also gets its own preview address, so a change can be tried before it is merged.
+Every change merged into `main` goes live automatically. With preview builds turned on, each branch also gets its own preview address.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole app: layout, styles and code |
-| `sw.js` | Keeps a copy of the app on the device so it opens offline |
-| `manifest.webmanifest` | Name, colours and icons for installing to the home screen |
-| `icons/` | App icons (the gold bottle with the "C" label) |
-| `_headers` | Cloudflare Pages settings for caching and security |
+| `public/index.html` | The whole app: layout, styles and code |
+| `public/sw.js` | Keeps a copy of the app on the device so it opens offline |
+| `public/manifest.webmanifest` | Name, colours and icons for installing to the home screen |
+| `public/icons/` | App icons (the gold bottle with the "C" label) |
+| `public/_headers` | Cloudflare settings for caching and security |
+| `wrangler.jsonc` | Tells Cloudflare to serve the `public/` folder |
 
-When `index.html` changes in a way that should reach installed devices promptly, raise `VERSION` in `sw.js`. Installed apps pick up the new version the next time they are opened online, and show it the time after.
+When `index.html` changes in a way that should reach installed devices promptly, raise `VERSION` in `public/sw.js`. Installed apps pick up the new version the next time they are opened online, and show it the time after.
 
 ## Plans
 
