@@ -209,6 +209,13 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .addrack:hover{border-color:var(--gold-lo)}
 .cel{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
 .celh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.celh b{font-family:var(--serif);font-size:20px;font-weight:600}
+.celh .celr{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;justify-content:flex-end}
+.choice{display:flex;flex-direction:column;gap:8px}
+.choice label{display:flex;gap:10px;align-items:center;flex-direction:row;font-size:14px;color:var(--cream);font-weight:500}
+.choice input[type=radio]{accent-color:var(--gold);width:18px;height:18px;margin:0;flex:none}
+.cs-rows{display:flex;flex-direction:column;gap:12px}
+.cs-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--teal-1);border:1px solid var(--line);border-radius:12px;padding:12px}
+@media (max-width:560px){ .cs-row{grid-template-columns:1fr} }
 .rk{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--teal-1);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .rkn{font-weight:600}
 .rprev{background:var(--teal-2);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -278,11 +285,13 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .mobile-brand .gear+.gear{margin-left:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .soon{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold-lo);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:6px;font-weight:700}
-.switch[disabled]{opacity:.45;cursor:not-allowed}
+.switch[disabled],.switch[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+#ai-msg.flash{animation:aiflash 1.6s}@keyframes aiflash{0%,60%{color:var(--gold-hi)}}
 .example{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border:1px solid var(--gold-lo);background:var(--teal-2);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:14px;color:var(--mist)}
 .example b{color:var(--cream);font-weight:600}
 .datarow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .danger-note{color:var(--bad)}
+.keyok{display:flex;gap:10px;align-items:center;margin:10px 0 4px;padding:10px 14px;border:1px solid var(--gold-lo);border-radius:12px;background:var(--teal-0);font-size:14px;color:var(--cream)}.keyok>span{flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--teal-1);display:grid;place-items:center;font-weight:700;font-size:14px}.keyok b{color:var(--gold-hi)}
 .ph{position:relative;display:inline-block;flex:none}
 .phx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold-lo);background:rgba(8,30,34,.85);color:var(--cream);font-size:18px;line-height:1;display:grid;place-items:center}
 #ef section{display:flex;flex-direction:column;gap:12px}
@@ -317,6 +326,7 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 const YEAR = new Date().getFullYear();
 const RATES = {ZAR:1, EUR:20.4, GBP:23.6, USD:18.2}; // fixed rates for now; live rates come in a later update
 const COLOURS = {Red:'var(--red)', White:'var(--white-w)', 'Rosé':'var(--rose)', Sparkling:'var(--spark)', 'Dessert & fortified':'var(--sweet)'};
+const SPIRIT_TYPES = ['Cognac','Brandy','Whisky','Port','Rum','Other'];
 const RAW = {Red:'#7a1f2b', White:'#d9c77a', 'Rosé':'#d98c8c', Sparkling:'#e6d9a8', 'Dessert & fortified':'#b5762b'};
 const CELLARS = [{id:'home',name:'Home cellar',place:'Under the house'},{id:'farm',name:'Stellenbosch cellar',place:'Stellenbosch'}];
 const RACKS = [{id:'A',rows:6,slots:8,label:'Rack A · Reds, left wall',for:['Red'],cellar:'home'},{id:'B',rows:6,slots:8,label:'Rack B · Reds, back wall',for:['Red'],cellar:'home'},{id:'C',rows:4,slots:6,label:'Rack C · Whites & bubbles',for:['White','Sparkling','Rosé','Dessert & fortified'],cellar:'home'},{id:'D',rows:5,slots:8,depth:2,label:'Rack D · Reds, two deep',for:['Red'],cellar:'farm'},{id:'E',rows:3,slots:6,label:'Rack E · Whites, bubbles & sweet',for:['White','Sparkling','Rosé','Dessert & fortified'],cellar:'farm'},{id:'F',type:'bin',capacity:36,rows:1,slots:36,label:'Diamond bin · Everyday reds',for:['Red'],cellar:'home'}];
@@ -458,8 +468,8 @@ function spiritAdd(){
   layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sa-t">
     <button class="close" id="sa-x">Close</button><div><div class="eyebrow">Spirits</div><h2 id="sa-t" style="font-size:30px;margin-top:4px">Add a spirit</h2></div>
     <form id="saf" novalidate style="gap:16px">
-      <div class="photo"><div class="pv" id="sa-pv">Photo</div><div style="min-width:0;display:flex;flex-direction:column;gap:10px"><div class="actions">${camBtns('sa')}</div></div></div>
-      <div class="seg" role="group" aria-label="Type">${['Cognac','Brandy','Whisky','Port','Rum','Other'].map((c,i)=>`<button type="button" data-cat="${c}" aria-pressed="${i===0}">${c}</button>`).join('')}</div>
+      <div class="photo"><div class="pv" id="sa-pv">Photo</div><div style="min-width:0;display:flex;flex-direction:column;gap:10px"><div class="actions">${camBtns('sa')}</div>${aiReady()?'<div class="aibox" id="sa-ai"><div>Take a photo of the label and the details fill in for you.</div></div>':''}</div></div>
+      <div class="seg" role="group" aria-label="Type">${SPIRIT_TYPES.map((c,i)=>`<button type="button" data-cat="${c}" aria-pressed="${i===0}">${c}</button>`).join('')}</div>
       <div class="fgrid">
         <label>House or distillery<input id="sa-house" placeholder="e.g. Hennessy"></label>
         <label>Name<input id="sa-name" placeholder="e.g. XO"></label>
@@ -473,7 +483,7 @@ function spiritAdd(){
         <label>Bottle size<select id="sa-size"><option>700 ml</option><option>750 ml</option><option>1 L</option><option>1.5 L</option></select></label>
         <label>Currency<select id="sa-cur">${Object.keys(RATES).map(c=>`<option>${c}</option>`).join('')}</select></label>
         <label>Price per bottle<input id="sa-price" type="number" min="0" placeholder="0"></label>
-        <label>Cellar<select id="sa-cellar">${CELLARS.map(c=>`<option value="${c.id}" ${(state.cellar==='all'?'home':state.cellar)===c.id?'selected':''}>${c.name}</option>`).join('')}</select></label>
+        ${cellarField('sa-cellar',homeCellar())}
         <label>Shelf or cabinet<input id="sa-shelf" list="sa-shelves" placeholder="e.g. Spirits cabinet · shelf 1"><datalist id="sa-shelves">${[...new Set(spirits.map(x=>x.shelf))].map(v=>`<option value="${v}">`).join('')}</datalist></label>
       </div>
       <p id="sa-err" class="note" style="color:var(--bad)" hidden></p>
@@ -481,8 +491,21 @@ function spiritAdd(){
     </form></div></div>`;
   let cat='Cognac';
   const close=()=>{ layer.innerHTML=''; }; $('#sa-x').addEventListener('click',close); $('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') close(); });
-  layer.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{ cat=b.dataset.cat; layer.querySelectorAll('[data-cat]').forEach(y=>y.setAttribute('aria-pressed',y===b)); }));
-  bindCam(layer,'sa',src=>{ photos.push(src); $('#sa-pv').innerHTML=`<img src="${photos[0]}" alt="Preview">`; });
+  layer.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{ catUser=true; setCat(b.dataset.cat); }));
+  const setCat=c=>{ cat=c; layer.querySelectorAll('[data-cat]').forEach(y=>y.setAttribute('aria-pressed',y.dataset.cat===c)); };
+  let busy=false, spRead=false, catUser=false;
+  const read=async()=>{ const box=$('#sa-ai'); if(!box||busy) return; busy=true; box.innerHTML='<div class="kind">Reading the label\u2026</div><div class="dots"><i></i><i></i><i></i></div>';
+    try{ const {result:d}=await aiFetch('spirit',photos); busy=false; const again=spRead; spRead=true; if(!$('#saf')) return;
+      if(!d.is_label){ box.innerHTML='<div class="kind">No label found</div><div>That photo doesn&#39;t seem to show a label. Try again, or type the details in.</div>'; return; }
+      const f=id=>$('#sa-'+id); let n=0;
+      [['house',d.house],['name',d.name],['age',d.age],['abv',d.abv],['cask',d.cask],['bottled',d.bottled],['region',d.region],['country',d.country],['size',d.size]].forEach(([id,v])=>{ if(aiSet(f(id),v)) n++; });
+      if(d.type&&SPIRIT_TYPES.includes(d.type)&&!catUser) setCat(d.type);
+      const title=[...new Set([d.house,d.name,d.age].filter(Boolean))].map(esc).join(' ');
+      box.innerHTML=`<div class="kind">Label read${d.confidence==='low'?' · not sure of everything':''} · please check</div><div>${title?title+'. ':''}${again?(n?`${n} field${n===1?' was':'s were'} filled in or updated from ${photos.length} photos, marked in gold.`:`Nothing new was found on the ${photos.length} photos.`):`The ${n} filled-in field${n===1?' is':'s are'} marked in gold.`}${d.check?' '+esc(d.check):''}${d.kind==='wine'?' This looks like a wine; you can add it under Wine instead.':''} To read the back label too, add another photo above.</div>`;
+    }catch(e){ busy=false; const b=$('#sa-ai'); if(b) b.innerHTML=`<div class="kind">Couldn&#39;t read the label</div><div>${esc(e.message)}</div><button type="button" class="linkbtn" id="sa-again" style="align-self:flex-start">Try again</button>`; }
+    const a=$('#sa-again'); if(a) a.addEventListener('click',read); };
+  bindCam(layer,'sa',src=>{ photos.push(src); $('#sa-pv').innerHTML=`<img src="${photos[0]}" alt="Preview">`; read(); });
+  aiWatch($('#saf'));
   $('#saf').addEventListener('submit',e=>{ e.preventDefault(); const v=k=>$('#sa-'+k).value.trim();
     if(!v('house')||!v('name')){ const er=$('#sa-err'); er.hidden=false; er.textContent='Add the house and the name, then try again.'; return; }
     spirits.unshift({id:newId(),cellar:v('cellar'),cat,house:esc(v('house')),name:v('name'),age:v('age')||'Not stated',cask:v('cask')||'Not recorded',abv:+v('abv')||40,bottled:+v('bottled')||null,region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(1,+v('qty')||1),open:[],price:+v('price')||0,cur:v('cur'),bought:new Date().toISOString().slice(0,10),supplier:'Not recorded',shelf:v('shelf')||'Not recorded',notes:[],photos});
@@ -558,13 +581,20 @@ try{ const c=localStorage.getItem('tc-cellar'); if(c) state.cellar=c; }catch(e){
 const vis = () => state.cellar==='all' ? wines : wines.filter(w=>w.cellar===state.cellar);
 const cname = id => (CELLARS.find(c=>c.id===id)||{}).name||'';
 const visRacks = () => state.cellar==='all' ? RACKS : RACKS.filter(r=>r.cellar===state.cellar);
-function switcher(){ return `<div class="cellars" role="group" aria-label="Choose a cellar"><button data-cellar="all" aria-pressed="${state.cellar==='all'}">All cellars <span>${wines.reduce((a,w)=>a+w.qty,0)}</span></button>${CELLARS.map(c=>`<button data-cellar="${c.id}" aria-pressed="${state.cellar===c.id}">${c.name} <span>${wines.filter(w=>w.cellar===c.id).reduce((a,w)=>a+w.qty,0)}</span></button>`).join('')}</div>`; }
+// One cellar or several. With only one, the cellar filters, the combined view and the cellar choice on forms are hidden.
+const multi = () => CELLARS.length>1;
+const showAll = () => state.cellar==='all' && multi();
+const homeCellar = () => (state.cellar!=='all'&&CELLARS.some(c=>c.id===state.cellar)) ? state.cellar : (CELLARS[0]||{}).id;
+const cellarField = (id,sel,style='') => multi() ? `<label${style?` style="${style}"`:''}>Cellar<select id="${id}">${CELLARS.map(c=>`<option value="${esc(c.id)}" ${sel===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>` : `<input type="hidden" id="${id}" value="${esc(CELLARS.some(c=>c.id===sel)?sel:homeCellar())}">`;
+function ensureCellar(){ if(!CELLARS.length) CELLARS.push({id:'c'+newId().toString(36),name:'My cellar',place:''});
+  if(state.cellar!=='all'&&(!multi()||!CELLARS.some(c=>c.id===state.cellar))) state.cellar='all'; }
+function switcher(){ if(!multi()) return ''; return `<div class="cellars" role="group" aria-label="Choose a cellar"><button data-cellar="all" aria-pressed="${state.cellar==='all'}">All cellars <span>${wines.reduce((a,w)=>a+w.qty,0)}</span></button>${CELLARS.map(c=>`<button data-cellar="${esc(c.id)}" aria-pressed="${state.cellar===c.id}">${esc(c.name)} <span>${wines.filter(w=>w.cellar===c.id).reduce((a,w)=>a+w.qty,0)}</span></button>`).join('')}</div>`; }
 try{ const v=localStorage.getItem('tc-view'); if(v) state.view=v; }catch(e){}
 
 function go(v){ state.view=v; try{localStorage.setItem('tc-view',v)}catch(e){} render(); window.scrollTo(0,0); }
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 
-const head = (eyebrow,title,lede) => `<div class="mobile-brand"><span data-logo2></span><div><div class="wm">${esc(brand.name).toUpperCase()}</div><div class="sub">${esc(brand.sub)}</div></div><button class="gear" data-go3="guide" aria-label="Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></svg></button><button class="gear" data-go3="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>${!['add','settings'].includes(state.view)?switcher():''}<header><div class="eyebrow">${eyebrow}${!['add','settings'].includes(state.view)?` · ${state.cellar==='all'?'All cellars':cname(state.cellar)}`:''}</div><h1>${title}</h1>${lede?`<p class="lede">${lede}</p>`:''}</header>`;
+const head = (eyebrow,title,lede) => `<div class="mobile-brand"><span data-logo2></span><div><div class="wm">${esc(brand.name).toUpperCase()}</div><div class="sub">${esc(brand.sub)}</div></div><button class="gear" data-go3="guide" aria-label="Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></svg></button><button class="gear" data-go3="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>${!['add','settings'].includes(state.view)?switcher():''}<header><div class="eyebrow">${eyebrow}${!['add','settings'].includes(state.view)?` · ${state.cellar==='all'?(multi()?'All cellars':esc(cname(homeCellar()))):esc(cname(state.cellar))}`:''}</div><h1>${title}</h1>${lede?`<p class="lede">${lede}</p>`:''}</header>`;
 
 function totals(){
   const bottles = vis().reduce((a,w)=>a+w.qty,0);
@@ -594,7 +624,7 @@ function cellar(){
   <div class="chips" role="group" aria-label="Filter">${filters.map(f=>`<button class="chip" data-f="${f}" aria-pressed="${state.filter===f}">${f==='Sparkling'?'Champagne &amp; bubbles':f}</button>`).join('')}</div>
   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">No bottles match. Try another search or filter.</div>`}`;
 }
-function card(w){ const s=status(w); return `<button class="card" data-open="${w.id}"><div class="pic">${bottleArt(w)}<span class="qty">×${w.qty}</span></div><div class="meta"><span class="prod">${esc(w.producer)}</span><span class="name">${esc(w.name)} ${w.vintage||'NV'}</span><span class="sm">${esc(w.region)}, ${esc(w.country)}</span>${state.cellar==='all'?`<span class="sm" style="color:var(--mute)">${esc(cname(w.cellar))}</span>`:''}<span class="pill p-${s.k}">${s.t}</span></div></button>`; }
+function card(w){ const s=status(w); return `<button class="card" data-open="${w.id}"><div class="pic">${bottleArt(w)}<span class="qty">×${w.qty}</span></div><div class="meta"><span class="prod">${esc(w.producer)}</span><span class="name">${esc(w.name)} ${w.vintage||'NV'}</span><span class="sm">${esc(w.region)}, ${esc(w.country)}</span>${showAll()?`<span class="sm" style="color:var(--mute)">${esc(cname(w.cellar))}</span>`:''}<span class="pill p-${s.k}">${s.t}</span></div></button>`; }
 
 function drink(){
   const open = vis().filter(w=>status(w).k!=='wait').sort((a,b)=>a.to-b.to);
@@ -616,7 +646,7 @@ const slotFull = (r,occ,k) => (occ[k]||[]).length>=dep(r);
 function freeCount(rack,occ){ let n=0; for(let row=1;row<=rack.rows;row++) for(let s=1;s<=rack.slots;s++) n+=dep(rack)-(occ[`${rack.id}-${row}-${s}`]||[]).length; return n; }
 // Suggest an empty run of slots near similar bottles, in a rack meant for this style
 function suggestSpot(w,skip){ const occ=occupancy(skip); const qty=Math.max(1,w.qty||1); let best=null;
-  RACKS.filter(r=>r.for.includes(w.colour)&&r.cellar===(w.cellar||'home')).forEach(r=>{
+  RACKS.filter(r=>r.for.includes(w.colour)&&r.cellar===(w.cellar||homeCellar())).forEach(r=>{
     const sim=[]; for(let row=1;row<=r.rows;row++) for(let s=1;s<=r.slots;s++){ const o=(occ[`${r.id}-${row}-${s}`]||[])[0]; if(o&&o.colour===w.colour) sim.push({row,s,score:(o.region===w.region?3:0)+(o.country===w.country?1:0)}); }
     const anchor=sim.filter(x=>x.score>0); const near=anchor.length?anchor:sim;
     for(let row=1;row<=r.rows;row++) for(let s=1;s<=r.slots;s++){ const take=Math.min(qty,r.slots-s+1); let ok=true; for(let k=0;k<take;k++) if((occ[`${r.id}-${row}-${s+k}`]||[]).length) ok=false; if(!ok) continue;
@@ -643,10 +673,10 @@ function map(){
     for(let row=1;row<=r.rows;row++) for(let s2=1;s2<=r.slots;s2++){ const here=fill[`${r.id}-${row}-${s2}`]||[]; const w=here[0]; used+=here.length;
       cells += w ? `<button class="slot full" style="background:${RAW[w.colour]}" data-open="${w.id}" title="${esc(w.producer+' '+w.name+' '+(w.vintage||'NV'))} · row ${row}, slot ${s2}${d>1?` · ${here.length} of ${d} deep`:''}" aria-label="${esc(w.producer+' '+w.name)}, row ${row}, slot ${s2}">${d>1?`<em>${here.length}</em>`:''}</button>` : `<span class="slot" title="Empty · row ${row}, slot ${s2}"></span>`; }
     return `<section class="rack"><header><h3>${esc(r.label)}</h3><span>${used} of ${cap(r)} bottles${d>1?` · ${d} deep`:''} <button class="linkbtn" data-rack="${r.id}">Edit</button></span></header><div class="slots" style="grid-template-columns:repeat(${r.slots},1fr)">${cells}</div></section>`; };
-  const racks = (state.cellar==='all'?CELLARS:CELLARS.filter(c=>c.id===state.cellar)).map(c=>`${state.cellar==='all'?`<h2>${c.name} <span class="note" style="font-family:var(--sans);font-size:13px">${c.place}</span></h2>`:''}<div class="racks">${RACKS.filter(r=>r.cellar===c.id).map(rackHTML).join('')}<button class="addrack" data-newrack="${c.id}">+ Add a rack</button></div>`).join('');
+  const racks = (state.cellar==='all'?CELLARS:CELLARS.filter(c=>c.id===state.cellar)).map(c=>`${showAll()?`<h2>${esc(c.name)} <span class="note" style="font-family:var(--sans);font-size:13px">${esc(c.place||'')}</span></h2>`:''}<div class="racks">${RACKS.filter(r=>r.cellar===c.id).map(rackHTML).join('')}<button class="addrack" data-newrack="${c.id}">+ Add a rack</button></div>`).join('');
   const boxIds = [...new Set(vis().filter(w=>w.loc.type==='box').map(w=>w.loc.box))].sort((a,b)=>a-b);
   const boxes = boxIds.map(id=>{ const inside=wines.filter(w=>w.loc.type==='box'&&w.loc.box===id); const n=inside.reduce((a,w)=>a+w.qty,0);
-    return `<div class="box"><div class="top"><span class="boxno">Box ${id}</span><span class="sm" style="color:var(--mist);font-size:12px">${n} bottles</span></div><div class="note">${state.cellar==='all'?esc(cname(inside[0].cellar))+' · ':''}${esc(BOXES[id]||'')}</div><ul>${inside.map(w=>`<li><span>${esc(w.producer)} ${esc(w.name)} ${w.vintage||'NV'}</span><span>×${w.qty}</span></li>`).join('')}</ul><div class="actions"><button class="btn" data-unpack="${id}">Unpack into racks</button></div></div>`; }).join('');
+    return `<div class="box"><div class="top"><span class="boxno">Box ${id}</span><span class="sm" style="color:var(--mist);font-size:12px">${n} bottles</span></div><div class="note">${showAll()?esc(cname(inside[0].cellar))+' · ':''}${esc(BOXES[id]||'')}</div><ul>${inside.map(w=>`<li><span>${esc(w.producer)} ${esc(w.name)} ${w.vintage||'NV'}</span><span>×${w.qty}</span></li>`).join('')}</ul><div class="actions"><button class="btn" data-unpack="${id}">Unpack into racks</button></div></div>`; }).join('');
   return `${head('Racks & boxes','Where everything is','Tap a bottle in a rack to open it. When the racks are full, wine goes into numbered boxes, and you can unpack a box into empty rack slots later.')}
   ${tidyPanel()}
   <div class="legend">${Object.keys(RAW).map(k=>`<span><i style="background:${RAW[k]}"></i>${k}</span>`).join('')}<span><i style="border:1px solid var(--line);background:var(--teal-0)"></i>Empty slot</span></div>
@@ -684,21 +714,68 @@ function value(){
     <section class="panel"><h3>By country</h3>${bars(by('country'))}</section>
     <section class="panel"><h3>By style</h3>${bars(by('colour'))}</section>
   </div>
-  ${state.cellar==='all'?`<section class="panel"><h3>By cellar</h3>${bars(by(w=>cname(w.cellar)))}</section>`:''}
+  ${showAll()?`<section class="panel"><h3>By cellar</h3>${bars(by(w=>cname(w.cellar)))}</section>`:''}
   <section class="panel"><h3>By vintage</h3>${bars(by(w=>w.vintage?String(w.vintage):'Non-vintage').sort((a,b)=>b[0].localeCompare(a[0])))}</section>
   <p class="note">Overseas purchases are converted to rand at the exchange rate on the day they were bought.</p>`;
 }
 
 let draft = {colour:'Red', locType:'rack', cur:'ZAR', photos:[]};
-let ai = {on:false, key:''}; // AI label reading arrives in a later update; off until then
-// Example result, only used once real label reading is switched on in a later update
-const AI_DEMO = {producer:'Kanonkop',name:'Paul Sauer',vintage:2020,colour:'Red',grapes:'Cabernet Sauvignon, Cabernet Franc, Merlot',region:'Stellenbosch',country:'South Africa',size:'750 ml',from:2027,to:2042,web:'https://www.kanonkop.co.za'};
+// AI label reading: the photo goes to this app's server, which asks Claude to read it.
+// It needs this device to be connected (Sync between devices) and an Anthropic key: the
+// person's own, saved in Settings and kept on the server, or the app's key set in Cloudflare.
+let ai = {on:true, server:false, own:false, hint:'', updated:''};
+try{ ai.on=localStorage.getItem('tc-ai')!=='off'; ai.server=localStorage.getItem('tc-ai-server')==='yes'; ai.own=localStorage.getItem('tc-ai-own')==='yes'; const k=JSON.parse(localStorage.getItem('tc-ai-keyinfo')||'{}'); ai.hint=k.hint||''; ai.updated=k.updated||''; }catch(e){}
+const aiHasKey = () => ai.server || ai.own;
+const aiReady = () => ai.on && aiHasKey() && !!sync.token;
+function aiKeep(){ try{ localStorage.setItem('tc-ai-server',ai.server?'yes':'no'); localStorage.setItem('tc-ai-own',ai.own?'yes':'no'); localStorage.setItem('tc-ai-keyinfo',JSON.stringify({hint:ai.hint,updated:ai.updated})); }catch(e){} }
+async function aiCheck(){ const was=aiHasKey()+'|'+ai.own+'|'+ai.hint;
+  try{ if(sync.token){ const j=await api('/api/label/key'); ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; ai.updated=j.updated||''; }
+    else { const r=await fetch('/api/status',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(); ai.server=!!j.labels; ai.own=false; } }catch(e){ return; }
+  aiKeep(); if(was!==aiHasKey()+'|'+ai.own+'|'+ai.hint){ if(state.view==='settings'&&!$('#layer').innerHTML){ const el=$('#ai-panel'); if(el){ el.outerHTML=aiPanel(); bindAi(); } } else if(state.view==='add'&&!$('#layer').innerHTML&&!(draft.photos&&draft.photos.length)) _render(); } }
+const aiOnText = () => ai.on ? 'On. Photos taken when adding a wine or spirit fill in the details for you.' : 'Off. Turn it on to fill in details from the label photo.';
+function aiPanel(){
+  const st = !sync.token ? 'Connect this device under <b>Sync between devices</b> above to use it. The photo is read by your cellar&#39;s own server.'
+    : !aiHasKey() ? 'Add an Anthropic API key below to switch it on.' : aiOnText();
+  const can = !!sync.token && aiHasKey();
+  const whose = ai.own ? `Labels are read with <b style="color:var(--cream)">your own key</b>, so each one costs about two US cents on your Anthropic account.`
+    : ai.server ? 'Labels are read with the app&#39;s shared key. To pay for your own labels instead, add your own key.' : 'You need an Anthropic API key. Make one at console.anthropic.com under Settings, then API keys, and add some credit under Billing.';
+  return `<section class="panel" id="ai-panel"><div class="setrow"><div style="min-width:0"><h3>AI label reading</h3><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0;max-width:60ch">Take a photo of a label and the app fills in the producer, wine, vintage, region, grapes and style, plus a suggested drinking window. You check the details before saving.</p><p class="note" id="ai-msg" style="margin:8px 0 0">${st}</p></div>
+  <button type="button" class="switch" id="ai-sw" role="switch" aria-checked="${can&&ai.on}" ${can?'':'aria-disabled="true"'} aria-label="AI label reading"><i></i></button></div>
+  ${sync.token?`<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><h3 style="font-size:20px">Your Anthropic key</h3>${ai.own?`<div class="keyok" role="status"><span aria-hidden="true">✓</span><div><b>Key saved</b>, ending ••${esc(ai.hint)}${ai.updated?`<div class="note">Added ${new Date(ai.updated).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})}</div>`:''}</div></div>`:''}<p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">${whose} The key is kept on your cellar&#39;s server, not on this device, and is never shown again after you save it.</p>
+    <form id="ai-kf" class="fgrid" style="margin-top:12px" novalidate autocomplete="off"><label class="wide">${ai.own?'Replace with a new key':'API key'}<input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+    <div class="actions wide"><button class="btn solid" type="submit" id="ai-ksave">Check and save key</button>${ai.own?`<button type="button" class="btn ghost danger" id="ai-kdel">${ai.server?'Remove my key and use the app&#39;s key':'Remove my key'}</button>`:''}</div></form>
+    <p class="note" id="ai-kmsg" aria-live="polite" style="margin:8px 0 0"></p></div>`:''}</section>`;
+}
+function bindAi(){ const sw=$('#ai-sw'); if(sw) sw.addEventListener('click',()=>{
+    if(sw.getAttribute('aria-disabled')==='true'){ const m=$('#ai-msg'); toast(!sync.token?'Connect this device under Sync first':'Add an Anthropic key first'); m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); (!sync.token?$('#sync-panel'):($('#ai-key')||m)).scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    ai.on=!ai.on; try{localStorage.setItem('tc-ai',ai.on?'on':'off')}catch(e){} sw.setAttribute('aria-checked',ai.on); $('#ai-msg').innerHTML=aiOnText(); toast(ai.on?'AI label reading is on':'AI label reading is off'); });
+  const kf=$('#ai-kf'); if(!kf) return; const msg=$('#ai-kmsg');
+  const done=(j,t)=>{ ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; ai.updated=j.updated||''; aiKeep(); $('#ai-panel').outerHTML=aiPanel(); bindAi(); toast(t); };
+  kf.addEventListener('submit',async e=>{ e.preventDefault(); const inp=$('#ai-key'), key=inp.value.trim(), go=$('#ai-ksave');
+    if(!key){ msg.textContent='Paste the key first.'; return; }
+    go.disabled=true; msg.textContent='Checking the key with Anthropic…';
+    try{ const j=await api('/api/label/key',{method:'PUT',body:{key}}); inp.value=''; done(j,'Key saved. Labels now use your account.'); }
+    catch(err){ go.disabled=false; msg.innerHTML=`<span class="danger-note">${esc(err.message)}</span>`; } });
+  const del=$('#ai-kdel'); if(del) del.addEventListener('click',async()=>{ if(!del.dataset.armed){ del.dataset.armed=1; del.textContent='Tap again to remove'; return; }
+    try{ done(await api('/api/label/key',{method:'DELETE'}),'Your key was removed'); }catch(err){ msg.innerHTML=`<span class="danger-note">${esc(err.message)}</span>`; } });
+}
+// Fill a form from what the server read. Only fields it found are changed, and they are marked in gold.
+async function aiFetch(kind,photos){
+  if(!navigator.onLine) throw new Error('No signal, so the label can\u2019t be read now. Type the details in instead.');
+  const pick=photos.length>3?[photos[0],...photos.slice(-2)]:photos; // the front label and the latest two
+  return api('/api/label',{method:'POST',body:{kind,photos:pick}});
+}
+// Fields the person has typed in are marked data-user and never overwritten.
+function aiSet(el,v){ if(!el||v===null||v===undefined||v===''||el.dataset.user) return false;
+  if(el.tagName==='SELECT'){ if(![...el.options].some(o=>o.value===String(v))) return false; }
+  const was=el.classList.contains('filled')?el.value:null; el.value=v; el.classList.add('filled'); return was!==String(v); }
+function aiWatch(form){ form.addEventListener('input',e=>{ if(!e.isTrusted) return; const t=e.target; if(t.matches('input,select,textarea')){ t.dataset.user='1'; t.classList.remove('filled'); } });
+  form.addEventListener('change',e=>{ if(e.isTrusted&&e.target.matches('select')){ e.target.dataset.user='1'; e.target.classList.remove('filled'); } }); }
 function settings(){
   return `${head('Settings','Settings','')}
   ${syncPanel()}
   ${dataPanel()}
-  <section class="panel"><div class="setrow"><div style="min-width:0"><h3>AI label reading <span class="soon">Coming soon</span></h3><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0;max-width:60ch">Take a photo of a label and the app fills in the producer, wine, vintage, region, grapes and style, plus a suggested drinking window. You check the details before saving. It will use your own Anthropic account, so each photo costs a small fee on your account. Until it arrives, photos are kept and the details are typed in.</p></div>
-  <button type="button" class="switch" role="switch" aria-checked="false" aria-disabled="true" disabled aria-label="AI label reading, coming soon"><i></i></button></div></section>
+  ${aiPanel()}
   <section class="panel"><h3>Name &amp; logo</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist)">Make the app your own. The name and the line under it appear on every screen, and the letter on the bottle label follows the name unless you choose another.</p>
   <div class="namegrid"><div class="fgrid" style="align-content:start">
     <label class="wide">Name<input id="b-name" maxlength="28" value="${esc(brand.name)}" placeholder="e.g. The Collection"></label>
@@ -707,15 +784,117 @@ function settings(){
     <div class="actions" style="align-self:end"><button type="button" class="btn solid" id="b-save">Save</button><button type="button" class="btn ghost" id="b-reset">Back to The Collection</button></div>
   </div>
   <div class="lockup" id="b-prev"></div></div></section>
-  <section class="panel"><h3>Cellars &amp; racks</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist)">Set up each rack to match the real one: rows, bottles per row, and how many deep. Diamond bins and wine walls can be added as a bin with a bottle count.</p>
-  ${CELLARS.map(c=>`<div class="cel"><div class="celh"><b>${c.name}</b><span class="note">${RACKS.filter(r=>r.cellar===c.id).reduce((a,r)=>a+cap(r),0)} bottle spaces</span></div>
+  <section class="panel"><h3>Cellars &amp; racks</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist)">Add each place you keep wine, whether that is one cellar or several. Then set up each rack to match the real one: rows, bottles per row, and how many deep. Diamond bins and wine walls can be added as a bin with a bottle count.</p>
+  ${CELLARS.map(c=>`<div class="cel"><div class="celh"><b>${esc(c.name)}</b><span class="celr"><span class="note">${c.place?esc(c.place)+' · ':''}${RACKS.filter(r=>r.cellar===c.id).reduce((a,r)=>a+cap(r),0)} bottle spaces</span><button class="btn ghost" data-editcellar="${esc(c.id)}">${multi()?'Rename or delete':'Rename'}</button></span></div>
     ${RACKS.filter(r=>r.cellar===c.id).map(r=>`<div class="rk"><div style="min-width:0"><div class="rkn">${esc(r.label)}</div><div class="note">${r.type==='bin'?`Bin · holds ${r.capacity}`:`${r.rows} rows × ${r.slots} per row${dep(r)>1?` × ${dep(r)} deep`:''} · ${cap(r)} bottles`} · for ${r.for.length===5?'any wine':r.for.join(', ').toLowerCase()}</div></div><button class="btn ghost" data-rack="${r.id}">Edit</button></div>`).join('')}
-    <button class="addrack" data-newrack="${c.id}">+ Add a rack</button></div>`).join('')}</section>`;
+    <button class="addrack" data-newrack="${esc(c.id)}">+ Add a rack</button></div>`).join('')}
+  <div class="cel"><button class="addrack" data-newcellar>+ Add a cellar</button></div></section>`;
+}
+// ---- Cellars: add, rename and delete ----
+const newCellarId = () => 'c'+newId().toString(36);
+const inCellar = id => { const racks=RACKS.filter(r=>r.cellar===id).map(r=>r.id);
+  const ws=wines.filter(w=>w.cellar===id||(w.loc&&w.loc.type==='rack'&&racks.includes(w.loc.rack)));
+  return {racks, ws, sps:spirits.filter(x=>x.cellar===id), bottles:ws.reduce((a,w)=>a+w.qty,0), spBottles:spirits.filter(x=>x.cellar===id).reduce((a,x)=>a+spBottles(x),0)}; };
+const plural = (n,one,many) => `${n} ${n===1?one:many}`;
+// Removes a cellar. With moveTo, its wines and spirits go to that cellar (bottles that were in its racks go into a holding box there); without it, they are deleted too.
+function removeCellar(id, moveTo){
+  const c=CELLARS.find(x=>x.id===id); if(!c) return null; const {racks,ws,sps}=inCellar(id); let box=null;
+  if(moveTo){
+    const inRacks=ws.filter(w=>w.loc.type==='rack');
+    if(inRacks.length){ box=Math.max(0,...wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))+1; BOXES[box]=`From ${c.name} · needs a spot`; inRacks.forEach(w=>{ w.loc={type:'box',box}; }); }
+    ws.forEach(w=>{ w.cellar=moveTo; }); sps.forEach(x=>{ x.cellar=moveTo; });
+  } else {
+    const boxes=new Set(ws.filter(w=>w.loc.type==='box').map(w=>w.loc.box));
+    wines=wines.filter(w=>!ws.includes(w)); spirits=spirits.filter(x=>!sps.includes(x));
+    boxes.forEach(b=>{ if(!wines.some(w=>w.loc.type==='box'&&w.loc.box===b)) delete BOXES[b]; });
+  }
+  for(let i=RACKS.length-1;i>=0;i--) if(racks.includes(RACKS[i].id)) RACKS.splice(i,1);
+  CELLARS.splice(CELLARS.indexOf(c),1);
+  if(state.cellar===id){ state.cellar='all'; try{localStorage.setItem('tc-cellar','all')}catch(e){} }
+  return box;
+}
+function cellarEditor(id){
+  const c=CELLARS.find(x=>x.id===id); const isNew=!c; const layer=$('#layer'); let armed=false;
+  const info=c?inCellar(c.id):null; const others=CELLARS.filter(x=>x!==c);
+  const has=info&&(info.ws.length||info.sps.length||info.racks.length);
+  const what=info?[info.bottles&&plural(info.bottles,'bottle of wine','bottles of wine'),info.spBottles&&plural(info.spBottles,'bottle of spirits','bottles of spirits'),info.racks.length&&plural(info.racks.length,'rack','racks')].filter(Boolean):[];
+  const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0]||'';
+  const delPart = isNew ? '' : !others.length
+    ? `<section class="cel"><h3>Delete this cellar</h3><p class="note" style="margin:0">This is your only cellar, so it can't be deleted. You can rename it, or add another cellar first.</p></section>`
+    : `<section class="cel"><h3>Delete this cellar</h3>
+      ${has?`<p class="note" style="margin:0">${esc(c.name)} has ${list(what)}. Choose what happens to ${info.ws.length||info.sps.length?'the bottles':'them'}:</p>
+      ${info.ws.length||info.sps.length?`<div class="choice" role="radiogroup" aria-label="What happens to the bottles">
+        <label><input type="radio" name="c-what" value="move" checked> Move the bottles to ${others.length>1?'another cellar':esc(others[0].name)}</label>
+        ${others.length>1?`<select id="c-to" aria-label="Move them to" style="margin-left:28px;max-width:320px">${others.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>`:`<input type="hidden" id="c-to" value="${esc(others[0].id)}">`}
+        <label><input type="radio" name="c-what" value="delete"> Delete the bottles too</label>
+      </div>`:''}
+      ${info.racks.length?`<p class="note" style="margin:0">The racks in this cellar are deleted with it.${info.ws.some(w=>w.loc.type==='rack')?' Bottles that were in them go into a holding box, and the tidy-up check suggests a new spot for each.':''}</p>`:''}`
+      :`<p class="note" style="margin:0">It is empty, so nothing else changes.</p>`}
+      <p class="warn" id="c-warn" hidden></p>
+      <div class="actions"><button type="button" class="btn ghost danger" id="c-del">Delete ${esc(c.name)}</button></div></section>`;
+  layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ce-t">
+    <button class="close" id="ce-x">Close</button>
+    <div><div class="eyebrow">${isNew?'New cellar':'Edit cellar'}</div><h2 id="ce-t" style="font-size:30px;margin-top:4px">${isNew?'Add a cellar':esc(c.name)}</h2></div>
+    <form id="cf" novalidate style="gap:16px">
+      <div class="fgrid">
+        <label>Name<input id="c-name" maxlength="40" value="${esc(c?c.name:'')}" placeholder="e.g. Home cellar"></label>
+        <label>Where it is<input id="c-place" maxlength="60" value="${esc(c?c.place||'':'')}" placeholder="e.g. Under the house, or the farm"></label>
+      </div>
+      ${isNew?'<p class="note" style="margin:0">After adding it, add its racks under Cellars &amp; racks, or keep its bottles in boxes.</p>':''}
+      <p id="c-err" class="note" style="color:var(--bad)" hidden></p>
+      <div class="actions"><button class="btn solid" type="submit">${isNew?'Add cellar':'Save changes'}</button></div>
+    </form>
+    ${delPart}
+  </div></div>`;
+  const close=()=>{ layer.innerHTML=''; document.removeEventListener('keydown',kd); };
+  const kd=e=>{ if(e.key==='Escape') close(); }; document.addEventListener('keydown',kd);
+  $('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') close(); }); $('#ce-x').addEventListener('click',close);
+  $('#cf').addEventListener('submit',e=>{ e.preventDefault(); const name=$('#c-name').value.trim(), place=$('#c-place').value.trim();
+    if(!name){ const er=$('#c-err'); er.hidden=false; er.textContent='Give the cellar a name.'; $('#c-name').focus(); return; }
+    if(CELLARS.some(x=>x!==c&&x.name.toLowerCase()===name.toLowerCase())){ const er=$('#c-err'); er.hidden=false; er.textContent='You already have a cellar with that name.'; return; }
+    if(c){ c.name=name; c.place=place; } else CELLARS.push({id:newCellarId(),name,place});
+    close(); render(); toast(isNew?`${name} added`:'Cellar saved'); });
+  const del=$('#c-del'); if(!del) { $('#c-name').focus(); return; }
+  const choice=()=>{ const r=layer.querySelector('[name="c-what"]:checked'); return r?r.value:'move'; };
+  layer.querySelectorAll('[name="c-what"]').forEach(r=>r.addEventListener('change',()=>{ armed=false; del.textContent=`Delete ${c.name}`; $('#c-warn').hidden=true; const to=$('#c-to'); if(to&&to.tagName==='SELECT') to.disabled=choice()!=='move'; }));
+  del.addEventListener('click',()=>{ const mode=choice(); const to=$('#c-to'); const target=to?to.value:null; const n=info.bottles+info.spBottles;
+    if(!armed){ armed=true; const w=$('#c-warn');
+      if(n&&mode==='delete'){ w.hidden=false; w.textContent=`This deletes ${plural(n,'bottle','bottles')} as well${sync.token?', on all your devices':''}. It cannot be undone unless you have a backup.`; del.textContent=`Tap again to delete the cellar and ${plural(n,'bottle','bottles')}`; }
+      else del.textContent=n?`Tap again to delete and move ${plural(n,'bottle','bottles')} to ${cname(target)}`:'Tap again to delete';
+      return; }
+    const name=c.name; const box=removeCellar(c.id, n&&mode==='move'?target:null); close(); render();
+    toast(n&&mode==='move'?`${name} deleted. ${plural(n,'bottle','bottles')} moved to ${cname(target)}${box?`, the racked ones into Box ${box}`:''}.`:n?`${name} and its bottles deleted`:`${name} deleted`); });
+  $('#c-name').focus();
+}
+// First-time setup, after the example cellar is cleared: how many cellars, and what each is called
+function cellarSetup(){
+  const layer=$('#layer'); let n=1;
+  const rows=()=>{ let h=''; for(let i=0;i<n;i++){ const c=CELLARS[i]||{}; const keep=(el,k,d)=>{ const e=$(`#cs-${k}-${i}`); return e?e.value:d; };
+    h+=`<div class="cs-row"><label>Name of cellar ${n>1?i+1:''}<input id="cs-name-${i}" maxlength="40" value="${esc(keep(0,'name',c.name||(n>1?`Cellar ${i+1}`:'My cellar')))}"></label><label>Where it is<input id="cs-place-${i}" maxlength="60" value="${esc(keep(0,'place',c.place||''))}" placeholder="optional"></label></div>`; } return h; };
+  layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cs-t">
+    <button class="close" id="cs-x">Skip</button>
+    <div><div class="eyebrow">Getting started</div><h2 id="cs-t" style="font-size:30px;margin-top:4px">How many cellars do you have?</h2></div>
+    <p class="note" style="margin:0;font-size:14px;color:var(--mist)">Count each place you keep wine, such as a second house or a wine fridge. With one cellar, the app stays simple. With more, you can look at each one or all of them together. You can add, rename or delete cellars later in Settings.</p>
+    <div class="seg" role="group" aria-label="Number of cellars">${[1,2,3,4].map(k=>`<button type="button" data-csn="${k}" aria-pressed="${k===n}">${k}</button>`).join('')}</div>
+    <form id="csf" novalidate style="gap:16px"><div class="cs-rows" id="cs-rows">${rows()}</div>
+      <div class="actions"><button class="btn solid" type="submit">Save my cellars</button></div></form>
+  </div></div>`;
+  const close=()=>{ layer.innerHTML=''; document.removeEventListener('keydown',kd); toast('Ready for your own bottles'); };
+  const kd=e=>{ if(e.key==='Escape') close(); }; document.addEventListener('keydown',kd);
+  $('#cs-x').addEventListener('click',close);
+  layer.querySelectorAll('[data-csn]').forEach(b=>b.addEventListener('click',()=>{ n=+b.dataset.csn; layer.querySelectorAll('[data-csn]').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('#cs-rows').innerHTML=rows(); }));
+  $('#csf').addEventListener('submit',e=>{ e.preventDefault(); const seen=new Set();
+    for(let i=0;i<n;i++){ let name=$(`#cs-name-${i}`).value.trim()||`Cellar ${i+1}`; while(seen.has(name.toLowerCase())) name+=' '+(i+1); seen.add(name.toLowerCase()); const place=$(`#cs-place-${i}`).value.trim();
+      if(CELLARS[i]) Object.assign(CELLARS[i],{name,place}); else CELLARS.push({id:newCellarId(),name,place}); }
+    while(CELLARS.length>n) removeCellar(CELLARS[CELLARS.length-1].id,null);
+    state.cellar='all'; try{localStorage.setItem('tc-cellar','all')}catch(e){}
+    layer.innerHTML=''; document.removeEventListener('keydown',kd); render();
+    toast(n>1?`${n} cellars saved. Set up their racks below.`:'Cellar saved. Set up its racks below.'); });
 }
 function nextRackId(){ for(const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') if(!RACKS.some(r=>r.id===ch)) return ch; return 'R'+RACKS.length; }
 function rackEditor(id, cellarId){
   const old=RACKS.find(r=>r.id===id); const isNew=!old; const rid=old?old.id:nextRackId();
-  let d = old ? {...old, for:[...old.for]} : {id:rid,type:'grid',rows:6,slots:8,depth:1,capacity:24,label:`Rack ${rid}`,for:['Red'],cellar:cellarId||'home'};
+  let d = old ? {...old, for:[...old.for]} : {id:rid,type:'grid',rows:6,slots:8,depth:1,capacity:24,label:`Rack ${rid}`,for:['Red'],cellar:cellarId||homeCellar()};
   let armed=false;
   const layer=$('#layer');
   layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="re-t">
@@ -723,7 +902,7 @@ function rackEditor(id, cellarId){
     <div><div class="eyebrow">${isNew?'New rack':'Edit rack'}</div><h2 id="re-t" style="font-size:30px;margin-top:4px">${isNew?'Add a rack':esc(d.label)}</h2></div>
     <form id="rf" novalidate style="gap:16px">
       <label>Name<input id="r-name" value="${esc(d.label)}" placeholder="e.g. Rack A · Reds, left wall"></label>
-      <label>Cellar<select id="r-cellar">${CELLARS.map(c=>`<option value="${c.id}" ${d.cellar===c.id?'selected':''}>${c.name}</option>`).join('')}</select></label>
+      ${cellarField('r-cellar',d.cellar)}
       <div class="seg" role="group" aria-label="Kind of rack"><button type="button" data-kind="grid" aria-pressed="${d.type!=='bin'}">Rack with slots</button><button type="button" data-kind="bin" aria-pressed="${d.type==='bin'}">Bin or wine wall</button></div>
       <div class="fgrid" id="r-grid" ${d.type==='bin'?'hidden':''}>
         <label>Rows<input id="r-rows" type="number" min="1" max="30" value="${d.rows}"></label>
@@ -771,27 +950,46 @@ function bindBrand(){ const n=$('#b-name'); if(!n) return; let letterTouched=bra
   $('#b-save').addEventListener('click',()=>{ brand={name:n.value.trim()||'The Collection',sub:$('#b-sub').value.trim(),letter:($('#b-letter').value.trim()||autoLetter(n.value)).toUpperCase()}; try{localStorage.setItem('tc-brand',JSON.stringify(brand))}catch(e){} applyBrand(); render(); toast('Name saved'); });
   $('#b-reset').addEventListener('click',()=>{ n.value='The Collection'; $('#b-sub').value="Paul's private wine cellar"; $('#b-letter').value='C'; letterTouched=false; prev(); });
   prev(); }
-function bindSettings(){ bindBrand(); bindData(); bindSync(); const sw=$('#ai-sw'); if(!sw) return;
-  sw.addEventListener('click',()=>{ ai.on=!ai.on; try{localStorage.setItem('tc-ai',ai.on?'on':'off')}catch(e){} sw.setAttribute('aria-checked',ai.on); $('#ai-key').hidden=!ai.on; toast(ai.on?'AI label reading is on':'AI label reading is off'); });
-  $('#ai-test').addEventListener('click',()=>{ ai.key=''; $('#f-key').value=''; $('#ai-msg').textContent='Connected. Label reading is ready.'; });
-}
+function bindSettings(){ bindBrand(); bindData(); bindSync(); bindAi(); aiCheck(); }
 function showStep(n){ draft.step=n; document.querySelectorAll('.pane').forEach(p=>p.hidden=+p.dataset.pane!==n); document.querySelectorAll('.stepper li').forEach(li=>{ const s=+li.dataset.s; if(s===n) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); li.classList.toggle('done',s<n); }); if(n===3){ const e=$('#f-region'); e&&e.dispatchEvent(new Event('input')); } window.scrollTo({top:0,behavior:'smooth'}); }
-function aiRead(){ const box=$('#ai-box'); if(!box) return;
-  box.innerHTML='<div class="kind">Reading the label…</div><div class="dots"><i></i><i></i><i></i></div>';
-  setTimeout(()=>{ const d=AI_DEMO; const set=(id,v)=>{ const el=$('#f-'+id); if(el){ el.value=v; el.classList.add('filled'); } };
-    set('producer',d.producer); set('name',d.name); set('vintage',d.vintage); set('grapes',d.grapes); set('region',d.region); set('country',d.country); set('size',d.size); set('from',d.from); set('to',d.to); set('web',d.web);
-    draft.colour=d.colour; document.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.colour===d.colour));
-    $('#f-region').dispatchEvent(new Event('input'));
-    showStep(2); const dn=$('#ai-done'); dn.hidden=false; dn.innerHTML=`<div class="kind">Label read · please check</div><div>${esc(d.producer)} ${esc(d.name)} ${d.vintage}, ${esc(d.region)}. The filled-in fields are marked in gold. Add how many bottles and the price, then save.</div>`; },1600); }
+let aiBusy=false;
+const WINE_FIELDS=d=>[['producer',d.producer],['name',d.name],['vintage',d.vintage],['grapes',d.grapes],['region',d.region],['country',d.country],['size',d.size],['from',d.drink_from],['to',d.drink_by],['web',d.website]];
+async function aiRead(){ const box=$('#ai-box'); if(!box||aiBusy||!draft.photos.length) return; aiBusy=true;
+  const again=draft.aiDone, many=draft.photos.length>1, dn=$('#ai-done');
+  const wait=`<div class="kind">${many?'Reading the labels':'Reading the label'}…</div><div class="dots"><i></i><i></i><i></i></div>`;
+  box.innerHTML=wait; if(again&&dn){ dn.hidden=false; dn.innerHTML=wait; }
+  try{ const {result:d}=await aiFetch('wine',draft.photos); aiBusy=false; if(!$('#addf')) return;
+    if(!d.is_label){ const msg='<div class="kind">No label found</div><div>That photo doesn&#39;t seem to show a wine label. Try again with the label filling the frame, or type the details in.</div>'; box.innerHTML=msg; if(again&&dn){ dn.innerHTML=msg+aiBackBtns(); bindBack(); } return; }
+    const f=id=>$('#f-'+id); let n=0;
+    WINE_FIELDS(d).forEach(([id,v])=>{ if(aiSet(f(id),v)) n++; });
+    if(d.style&&RAW[d.style]&&!draft.colourUser){ draft.colour=d.style; document.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.colour===d.style)); }
+    f('region').dispatchEvent(new Event('input'));
+    draft.aiDone=true;
+    const title=[d.producer,d.name,d.vintage||(d.producer||d.name?'NV':'')].filter(Boolean).map(esc).join(' ');
+    const spirit=d.kind==='spirit'?' This looks like a spirit; you can add it under Spirits instead.':'';
+    const check=d.check?' '+esc(d.check):'';
+    const found=WINE_FIELDS(d).filter(([,v])=>v!==null&&v!=='').length;
+    const thin=found<6&&draft.photos.length<3;
+    box.innerHTML=`<div class="kind">Label read</div><div>${title||'Some details found'}.${spirit}</div>`;
+    showStep(2);
+    const what=again?(n?`${n} field${n===1?' was':'s were'} filled in or updated from ${draft.photos.length} photos, marked in gold.`:`Nothing new was found on the ${draft.photos.length} photos.`):`The ${n} filled-in field${n===1?' is':'s are'} marked in gold.`;
+    dn.hidden=false;
+    dn.innerHTML=`<div class="kind">${again?'Labels read':'Label read'}${d.confidence==='low'?' · not sure of everything':''} · please check</div><div>${title?title+(d.region?', '+esc(d.region):'')+'. ':''}${what}${check}${spirit} ${thin?'<b>The label doesn&#39;t say much.</b> Add a photo of the back label and the app fills in what it can from there.':'Add how many bottles and the price, then continue.'}</div>${aiBackBtns()}`;
+    bindBack();
+  }catch(e){ aiBusy=false; const err=`<div class="kind">Couldn&#39;t read the label</div><div>${esc(e.message)}</div><button type="button" class="linkbtn ai-retry" style="align-self:flex-start">Try again</button>`;
+    const b=$('#ai-box'); if(b) b.innerHTML=err; if(again&&dn){ dn.innerHTML=err; } document.querySelectorAll('.ai-retry').forEach(a=>a.addEventListener('click',aiRead)); } }
+// On the Check the details step: add the back label (or the case) and read all the photos together
+const aiBackBtns=()=>draft.photos.length>=6?'':`<div class="actions" style="margin-top:6px"><label class="btn cam" for="back-cam"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photograph the back label</label><input id="back-cam" class="vh" type="file" accept="image/*" capture="environment"><label class="btn ghost cam" for="back-lib">From library</label><input id="back-lib" class="vh" type="file" accept="image/*"></div>`;
+function bindBack(){ const dn=$('#ai-done'); if(!dn) return; bindCam(dn,'back',src=>{ draft.photos.push(src); const st=$('#strip'); if(st) st.innerHTML=draft.photos.slice(1).map(x=>`<img src="${x}" alt="Extra photo">`).join(''); aiRead(); }); }
 function add(){
   const boxIds=[...new Set(wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))];
-  const cur=draft.cellar||(state.cellar==='all'?'home':state.cellar);
+  const cur=(CELLARS.some(c=>c.id===draft.cellar)&&draft.cellar)||homeCellar();
   const st=draft.step||1;
   return `${head('Add bottles','Add to the cellar','')}
   <ol class="stepper" aria-label="Steps">${['Photograph','Check the details','Place it'].map((t,i)=>`<li data-s="${i+1}" ${st===i+1?'aria-current="step"':''} class="${st>i+1?'done':''}"><span>${i+1}</span>${t}</li>`).join('')}</ol>
   <form id="addf" novalidate>
    <div class="pane" data-pane="1" ${st===1?'':'hidden'}>
-    <div class="photo big"><div class="pv" id="pv">${draft.photos[0]?`<img src="${draft.photos[0]}" alt="Label preview">`:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'}</div><div style="min-width:0;display:flex;flex-direction:column;gap:12px"><h2>Photograph the label</h2><p style="margin:0">Hold the bottle so the front label fills the frame. ${ai.on?'The details will fill in for you.':'You can add the back label or the case too.'}</p><div class="actions">${camBtns('add')}</div><div class="aibox" id="ai-box">${ai.on?'':'<div>Take the photo, then type in the details on the next step. Reading labels automatically is coming soon.</div>'}</div><div class="strip" id="strip">${draft.photos.slice(1).map(src=>`<img src="${src}" alt="Extra photo">`).join('')}</div></div></div>
+    <div class="photo big"><div class="pv" id="pv">${draft.photos[0]?`<img src="${draft.photos[0]}" alt="Label preview">`:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'}</div><div style="min-width:0;display:flex;flex-direction:column;gap:12px"><h2>Photograph the label</h2><p style="margin:0">Hold the bottle so the front label fills the frame. ${aiReady()?'The details will fill in for you.':'You can add the back label or the case too.'}</p><div class="actions">${camBtns('add')}</div><div class="aibox" id="ai-box">${aiReady()?'':`<div>Take the photo, then type in the details on the next step.${ai.on&&!sync.token?' To have the label read for you, connect this device under Sync in Settings.':ai.on&&!aiHasKey()?' To have the label read for you, add an Anthropic key in Settings.':''}</div>`}</div><div class="strip" id="strip">${draft.photos.slice(1).map(src=>`<img src="${src}" alt="Extra photo">`).join('')}</div></div></div>
     <div class="actions"><button type="button" class="btn solid" data-next="2">Continue</button><button type="button" class="linkbtn" data-next="2">Skip the photo and type the details</button></div>
     <details class="viv"><summary>Moving a whole cellar across? Import from Vivino</summary>
       <p class="note" style="margin:10px 0 12px;font-size:13px;color:var(--mist)">In Vivino, download your data, then choose the cellar file here. Wines, vintages, ratings and reviews come across. The bottles go into a holding box, and the tidy-up check suggests a rack spot for each.</p>
@@ -829,7 +1027,7 @@ function add(){
    </div>
    <div class="pane" data-pane="3" ${st===3?'':'hidden'}>
     <fieldset><legend>Where it goes</legend>
-      <label style="max-width:320px">Cellar<select id="f-cellar">${CELLARS.map(c=>`<option value="${c.id}" ${cur===c.id?'selected':''}>${c.name}</option>`).join('')}</select></label>
+      ${cellarField('f-cellar',cur,'max-width:320px')}
       <div class="suggest" id="suggest" ${draft.locType==='rack'?'':'hidden'}><div><div class="kind">Suggested spot</div><div id="sg-text"></div></div><button type="button" class="btn" id="sg-use">Use this spot</button></div>
       <div class="seg" role="group" aria-label="Location type"><button type="button" data-loc="rack" aria-pressed="${draft.locType==='rack'}">In a rack</button><button type="button" data-loc="box" aria-pressed="${draft.locType==='box'}">In a box</button></div>
       <div class="fgrid" ${draft.locType==='rack'?'':'hidden'} id="loc-rack">
@@ -855,16 +1053,17 @@ function fromVivino(text){ const rows=parseCSV(text); if(rows.length<2) return [
   return rows.slice(1).filter(r=>g(r,c.w)||g(r,c.n)).map(r=>{ const v=+g(r,c.v)||null; const rt=parseFloat(g(r,c.rt)); return {producer:g(r,c.w)||'Unknown producer',name:g(r,c.n)||'Unnamed wine',vintage:v,colour:type(g(r,c.t)),grapes:g(r,c.st)||'Not recorded',region:g(r,c.r)||'Not recorded',country:g(r,c.co)||'Not recorded',size:'750 ml',qty:Math.max(1,parseInt(g(r,c.q))||1),price:parseFloat(g(r,c.p))||0,cur:'ZAR',bought:g(r,c.d).slice(0,10)||'Not recorded',supplier:'Imported from Vivino',from:v?v+3:YEAR,to:v?v+12:YEAR+5,notes:(g(r,c.rv)||rt)?[{date:g(r,c.d).slice(0,10)||'',who:'From Vivino',score:rt?Math.round(rt*20):'–',text:g(r,c.rv)||'Rated on Vivino.'}]:[],vivino:g(r,c.l)}; }); }
 function showVivino(list){ const out=$('#viv-out'); if(!list.length){ out.innerHTML='<p class="note" style="color:var(--bad)">That file has no wines we could read. Check it is the cellar or wine list file from Vivino.</p>'; return; }
   const n=list.reduce((a,w)=>a+w.qty,0); const box=Math.max(0,...wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))+1;
-  out.innerHTML=`<div class="vtable"><table><thead><tr><th>Wine</th><th>Style</th><th>Region</th><th class="num">Bottles</th><th class="num">Vivino score</th></tr></thead><tbody>${list.map(w=>`<tr><td><b>${esc(w.producer)}</b> ${esc(w.name)} ${w.vintage||'NV'}</td><td>${w.colour}</td><td>${esc(w.region)}, ${esc(w.country)}</td><td class="num">${w.qty}</td><td class="num">${w.notes[0]&&w.notes[0].score!=='–'?w.notes[0].score+'/100':'–'}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin:0">${list.length} wines, ${n} bottles. They will go into Box ${box} in the ${cname(state.cellar==='all'?'home':state.cellar).toLowerCase()} until you place them. Drinking windows are a first guess from the vintage; check them later.</p><div class="actions"><button type="button" class="btn solid" id="viv-go">Import ${n} bottles</button></div>`;
-  $('#viv-go').addEventListener('click',()=>{ const vc=state.cellar==='all'?'home':state.cellar; list.forEach(w=>{ w.id=newId(); w.cellar=vc; w.loc={type:'box',box}; w.photos=[]; wines.push(w); }); BOXES[box]='Imported from Vivino · needs a spot'; state.cellar=vc; go('map'); toast(`Imported ${n} bottles into Box ${box}`); }); }
+  out.innerHTML=`<div class="vtable"><table><thead><tr><th>Wine</th><th>Style</th><th>Region</th><th class="num">Bottles</th><th class="num">Vivino score</th></tr></thead><tbody>${list.map(w=>`<tr><td><b>${esc(w.producer)}</b> ${esc(w.name)} ${w.vintage||'NV'}</td><td>${w.colour}</td><td>${esc(w.region)}, ${esc(w.country)}</td><td class="num">${w.qty}</td><td class="num">${w.notes[0]&&w.notes[0].score!=='–'?w.notes[0].score+'/100':'–'}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin:0">${list.length} wines, ${n} bottles. They will go into Box ${box}${multi()?` in ${esc(cname(homeCellar()))}`:''} until you place them. Drinking windows are a first guess from the vintage; check them later.</p><div class="actions"><button type="button" class="btn solid" id="viv-go">Import ${n} bottles</button></div>`;
+  $('#viv-go').addEventListener('click',()=>{ const vc=homeCellar(); list.forEach(w=>{ w.id=newId(); w.cellar=vc; w.loc={type:'box',box}; w.photos=[]; wines.push(w); }); BOXES[box]='Imported from Vivino · needs a spot'; if(multi()) state.cellar=vc; go('map'); toast(`Imported ${n} bottles into Box ${box}`); }); }
 function bindAdd(){
   const vf=$('#viv-file'); if(vf){ vf.addEventListener('change',e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>showVivino(fromVivino(rd.result)); rd.readAsText(file); e.target.value=''; }); $('#viv-sample').addEventListener('click',()=>showVivino(fromVivino(VIVINO_SAMPLE))); }
   const f=$('#addf'); if(!f) return;
   const upd=()=>{ const p=parseFloat($('#f-price').value), c=$('#f-cur').value; $('#zar').textContent = p&&c!=='ZAR' ? `≈ ${R(p*RATES[c])} per bottle at today&#39;s rate` : ''; };
   $('#f-price').addEventListener('input',upd); $('#f-cur').addEventListener('change',e=>{draft.cur=e.target.value;upd();});
-  f.querySelectorAll('[data-colour]').forEach(b=>b.addEventListener('click',()=>{draft.colour=b.dataset.colour; f.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+  aiWatch(f);
+  f.querySelectorAll('[data-colour]').forEach(b=>b.addEventListener('click',()=>{draft.colour=b.dataset.colour; draft.colourUser=true; f.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
   f.querySelectorAll('[data-loc]').forEach(b=>b.addEventListener('click',()=>{draft.locType=b.dataset.loc; f.querySelectorAll('[data-loc]').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('#loc-rack').hidden=draft.locType!=='rack'; $('#loc-box').hidden=draft.locType!=='box';}));
-  bindCam(f,'add',src=>{ const first=!draft.photos.length; draft.step=1; draft.photos.push(src); if(first&&ai.on) aiRead(); $('#pv').innerHTML=`<img src="${draft.photos[0]}" alt="Label preview">`; $('#strip').innerHTML=draft.photos.slice(1).map(x=>`<img src="${x}" alt="Extra photo">`).join(''); });
+  bindCam(f,'add',src=>{ const first=!draft.photos.length; draft.step=1; draft.photos.push(src); if(aiReady()) setTimeout(aiRead); $('#pv').innerHTML=`<img src="${draft.photos[0]}" alt="Label preview">`; $('#strip').innerHTML=draft.photos.slice(1).map(x=>`<img src="${x}" alt="Extra photo">`).join(''); });
   const sg=()=>{ if(draft.locType!=='rack') return; const w={colour:draft.colour,region:v0('region'),country:v0('country'),qty:+v0('qty')||1,cellar:v0('cellar')}; draft.sp=suggestSpot(w); $('#sg-text').textContent=spotText(draft.sp,w.qty); $('#sg-use').hidden=!draft.sp; };
   const v0=id=>($('#f-'+id)||{value:''}).value.trim();
   ['region','country','qty'].forEach(id=>$('#f-'+id).addEventListener('input',sg));
@@ -878,7 +1077,7 @@ function bindAdd(){
   f.addEventListener('submit',e=>{ e.preventDefault();
     const v=id=>$('#f-'+id).value.trim();
     if(!v('producer')||!v('name')){ const er=$('#err'); er.hidden=false; er.textContent='Add the producer and the wine name, then try again.'; return; }
-    const loc = draft.locType==='rack' ? {type:'rack',rack:v('rack'),row:+v('row')||1,slot:+v('slot')||1} : {type:'box',box:+v('box')||1};
+    const loc = draft.locType==='rack'&&v('rack') ? {type:'rack',rack:v('rack'),row:+v('row')||1,slot:+v('slot')||1} : {type:'box',box:+v('box')||1};
     if(loc.type==='box' && v('boxwhere')) BOXES[loc.box]=v('boxwhere');
     const w={id:newId(),cellar:v('cellar'),producer:v('producer'),name:v('name'),vintage:+v('vintage')||null,colour:draft.colour,grapes:v('grapes')||'Not recorded',region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(1,+v('qty')||1),price:+v('price')||0,cur:v('cur'),bought:v('date'),supplier:v('supplier')||'Not recorded',from:+v('from')||YEAR,to:+v('to')||YEAR+5,loc,notes:[],photos:draft.photos.slice(),web:v('web')};
     wines.unshift(w); draft={colour:'Red',locType:'rack',cur:'ZAR',photos:[]};
@@ -950,11 +1149,11 @@ function editor(kind,id){
     <label>Currency<select id="e-cur">${opt(Object.keys(RATES),x.cur)}</select></label>
     ${inp('bought','Bought on',x.bought,'type="date"')}${inp('supplier','Bought from',notRec(x.supplier))}
     ${inp('web',isWine?'Wine farm website':'Website',x.web||'','wide type="url" placeholder="https://"')}`;
-  const where=isWine?`<label>Cellar<select id="e-cellar">${opt(CELLARS.map(c=>[c.id,c.name]),x.cellar)}</select></label>
+  const where=isWine?`${cellarField('e-cellar',x.cellar)}
     <label>Kept in<select id="e-lt">${opt([['rack','A rack'],['box','A box']],loc.type)}</select></label>
     <label id="e-rk">Rack<select id="e-rack"></select></label>${inp('row','Row',loc.row||1,'type="number" min="1"')}${inp('slot','Slot',loc.slot||1,'type="number" min="1"')}
     ${inp('box','Box number',loc.box||1,'type="number" min="1"')}<p class="warn wide" id="e-warn" hidden></p>`
-  :`<label>Cellar<select id="e-cellar">${opt(CELLARS.map(c=>[c.id,c.name]),x.cellar)}</select></label>${inp('shelf','Shelf or cabinet',notRec(x.shelf))}`;
+  :`${cellarField('e-cellar',x.cellar)}${inp('shelf','Shelf or cabinet',notRec(x.shelf))}`;
   layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="e-t">
     <button class="close" id="e-x">Cancel</button>
     <div><div class="eyebrow">Edit ${isWine?'wine':'spirit'}</div><h2 id="e-t" style="font-size:30px;margin-top:4px">${esc(isWine?x.producer+' '+x.name:unesc(x.house)+' '+x.name)}</h2></div>
@@ -1008,6 +1207,7 @@ function toast(msg){ document.querySelectorAll('.toast').forEach(x=>x.remove());
 function render(keepSheet){
   const views={cellar,drink,map,guide,value,add,settings,spirits:spiritsView};
   if(!views[state.view]) state.view='cellar';
+  ensureCellar();
   $('#main').innerHTML = `<div class="view">${views[state.view]()}</div>`;
   document.querySelectorAll('[data-logo2]').forEach(e=>e.innerHTML=LOGO.replace(/id="l(g|bg)"/g,'id="m$1"').replace(/url\(#l(g|bg)\)/g,'url(#m$1)'));
   document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current', b.dataset.go===state.view?'page':'false'));
@@ -1019,6 +1219,8 @@ function render(keepSheet){
   $('#main').querySelectorAll('[data-unpack]').forEach(b=>b.addEventListener('click',()=>unpack(+b.dataset.unpack)));
   $('#main').querySelectorAll('[data-rack]').forEach(b=>b.addEventListener('click',()=>rackEditor(b.dataset.rack)));
   $('#main').querySelectorAll('[data-newrack]').forEach(b=>b.addEventListener('click',()=>rackEditor(null,b.dataset.newrack)));
+  $('#main').querySelectorAll('[data-editcellar]').forEach(b=>b.addEventListener('click',()=>cellarEditor(b.dataset.editcellar)));
+  $('#main').querySelectorAll('[data-newcellar]').forEach(b=>b.addEventListener('click',()=>cellarEditor(null)));
   $('#main').querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>spiritSheet(+b.dataset.sp)));
   $('#main').querySelectorAll('[data-spf]').forEach(b=>b.addEventListener('click',()=>{ spFilter=b.dataset.spf; render(); }));
   const spa=$('#sp-add'); if(spa) spa.addEventListener('click',spiritAdd);
@@ -1082,8 +1284,8 @@ function bindData(){ const b=$('#d-backup'); if(!b) return; let armed=false;
     r.onload=async()=>{ let d; try{ d=JSON.parse(r.result); if(d.app!=='the-collection') throw 0; applySnapshot(d); }catch(err){ $('#d-msg').innerHTML='<span class="danger-note">That file is not a backup from this app, so nothing was changed.</span>'; return; }
       await saveNow(); render(); toast(`Backup restored: ${wines.length} wines, ${spirits.length} spirits`); };
     r.readAsText(f); });
-  const fr=$('#d-fresh'); fr.addEventListener('click',async()=>{ if(!armed){ armed=true; fr.textContent=meta.example?'Tap again to clear the example bottles':sync.token?'Tap again to delete every bottle on all your devices':'Tap again to delete every bottle'; $('#d-msg').textContent=meta.example?'Your cellars, racks and name stay, so you can change them to match yours.':'This cannot be undone unless you have a backup.'; return; }
-    wines=[]; spirits=[]; Object.keys(BOXES).forEach(k=>delete BOXES[k]); meta.example=false; await saveNow(); render(); toast('Ready for your own bottles'); });
+  const fr=$('#d-fresh'); fr.addEventListener('click',async()=>{ if(!armed){ armed=true; fr.textContent=meta.example?'Tap again to clear the example bottles':sync.token?'Tap again to delete every bottle on all your devices':'Tap again to delete every bottle'; $('#d-msg').textContent=meta.example?'Next you choose how many cellars you have. The racks and the name stay, so you can change them to match yours.':'This cannot be undone unless you have a backup.'; return; }
+    const wasExample=meta.example; wines=[]; spirits=[]; Object.keys(BOXES).forEach(k=>delete BOXES[k]); meta.example=false; await saveNow(); render(); if(wasExample) cellarSetup(); else toast('Ready for your own bottles'); });
 }
 // ---- Keeping devices in step ----
 // Each record (a wine, spirit, rack, cellar, box, the name) is sent to the sync service when it changes.
@@ -1169,7 +1371,7 @@ function syncNote(){ const n=$('#saved-note'); if(n) n.textContent=!sync.token?'
   const s=$('#s-status'); if(s) s.innerHTML=syncStatus(); }
 function syncStatus(){ return syncing?'Syncing now…':sync.error==='offline'?'No signal. Changes are saved here and will sync when you are back online.':sync.error?`<span class="danger-note">${esc(sync.error)}</span>`:`Last synced ${ago(sync.last)}.`; }
 function guessName(){ const u=navigator.userAgent; if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)) return 'iPad'; if(/iPhone/.test(u)) return 'iPhone'; if(/Android/.test(u)) return 'Android phone'; if(/Macintosh/.test(u)) return 'Mac'; if(/Windows/.test(u)) return 'Windows computer'; return 'This device'; }
-async function forgetDevice(msg){ sync={token:null,device:null,name:'',cursor:0,hashes:{},last:null,error:msg||''}; pairCode=null; await saveSync(); syncNote(); if(state.view==='settings') _render(); }
+async function forgetDevice(msg){ sync={token:null,device:null,name:'',cursor:0,hashes:{},last:null,error:msg||''}; ai.own=false; ai.hint=''; ai.updated=''; aiKeep(); pairCode=null; await saveSync(); syncNote(); if(state.view==='settings') _render(); }
 function syncPanel(){
   if(!sync.token) return `<section class="panel" id="sync-panel"><h3>Sync between devices</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Keep your iPhone, iPad and Mac in step, with a copy of the cellar kept safe online as a backup. For your first device, enter the invite code you were given. For another device, enter the code shown on a device that is already connected.</p>
     ${sync.error?`<p class="note danger-note" style="margin:10px 0 0">${esc(sync.error)}</p>`:''}
@@ -1211,7 +1413,7 @@ setInterval(()=>{ if(document.visibilityState==='visible') { syncSoon(100); sync
 async function boot(){
   try{ const d=await dbGet(KEY); if(d) applySnapshot(d); else await saveNow(); const sv=await dbGet(SYNC_KEY); if(sv&&sv.token) sync=sv; }catch(e){ /* private browsing: still works, but nothing is kept */ }
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-  render(); syncNote(); syncSoon(200);
+  render(); syncNote(); syncSoon(200); aiCheck();
 }
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
   // When a new version of the app arrives, switch to it straight away, unless the person is in the middle of typing

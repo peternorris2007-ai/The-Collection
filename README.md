@@ -15,7 +15,8 @@ Everything a person enters is saved **on their own device**, in the browser's st
   - When two devices change the same bottle, the last one to sync wins.
 - **Settings → Your cellar data → Make a backup** saves the whole cellar, photos included, as one `.json` file. On an iPhone or iPad, keep it in iCloud Drive.
 - **Restore a backup** loads that file. On a connected device, the restored cellar is then synced to the other devices.
-- **Start fresh** clears the example bottles but keeps the cellars, racks and name, so they can be changed to match the real ones.
+- **Start fresh** clears the example bottles, then asks how many cellars there are (one or more) and what each is called. The racks and name stay, so they can be changed to match the real ones.
+- **Cellars & racks** in Settings adds, renames and deletes cellars. Deleting a cellar that still has bottles asks whether to move them to another cellar or delete them too. With only one cellar, the cellar filters and the combined view are hidden.
 
 On iPhone and iPad, use the app from the home-screen icon. Apple may clear data saved by a website in an ordinary Safari tab after a few weeks without visits, but it does not do this to an app added to the home screen.
 
@@ -27,7 +28,7 @@ On iPhone and iPad, use the app from the home-screen icon. Apple may clear data 
 
 ## Putting it online with Cloudflare (free)
 
-The app is plain HTML, CSS and JavaScript in `public/`, with no build step. `wrangler.jsonc` tells Cloudflare to serve that folder, and to send `/api/` requests to the sync service.
+The app is plain HTML, CSS and JavaScript in `public/`, with no build step for the app itself. The server code uses one npm package (the Anthropic library), which Cloudflare installs and bundles when it deploys. `wrangler.jsonc` tells Cloudflare to serve that folder, and to send `/api/` requests to the sync service.
 
 1. **Database:** in the Cloudflare dashboard, go to **Storage & Databases → D1 SQL Database → Create** and name it `the-collection`. Put its Database ID in `wrangler.jsonc`. The tables are created automatically on first use.
 2. **Worker:** go to **Workers & Pages → Create application**, import this Git repository, and use these settings:
@@ -35,6 +36,16 @@ The app is plain HTML, CSS and JavaScript in `public/`, with no build step. `wra
    - Build command: leave empty
    - Deploy command: `npx wrangler deploy`
 3. **Invite code:** go to the Worker's **Settings → Variables and Secrets** and add a **Secret** named `INVITE_CODE`. Give that code only to the people who should have a cellar.
+4. **AI label reading (optional):** in the same place, add a **Secret** named `ANTHROPIC_API_KEY` holding an API key from [console.anthropic.com](https://console.anthropic.com) (**Settings → API keys**). This is the shared key, used by any cellar that hasn't added its own (see below). The key stays on the server and is never sent to a phone or browser. Without it, each cellar adds its own key in the app.
+
+## AI label reading
+
+When adding a wine or a spirit, the first photo is sent to `/api/label` in `src/label.js`, which asks Claude (`claude-opus-5-5`) to read the label and returns the producer, name, vintage, style, grapes, region, country, bottle size and a suggested drinking window. The form is filled in and the filled fields are marked in gold for the person to check before saving. With more than one photo (say, the back label), **Read again using all the photos** sends up to three.
+
+- It works only on a device connected under **Sync between devices**, so nobody without an invite can use it. Each person can turn it off in **Settings → AI label reading**.
+- **Whose key pays:** under **Settings → AI label reading → Your Anthropic key**, a person can paste their own key. It is checked with Anthropic, saved in the database for their cellar account (so all their devices use it), and never sent back to a device; only its last four characters are shown. Their labels are then charged to their own Anthropic account. Without their own key, the shared `ANTHROPIC_API_KEY` secret is used.
+- Each label costs roughly two US cents. To guard against surprises on the shared key, each cellar account can read 100 labels a day with it. To change that, add a plain **Variable** named `LABEL_DAILY_LIMIT`. There is no daily limit on a person's own key. A monthly spend limit can be set in the Anthropic console under **Settings → Limits**.
+- With no key at all, the app works as before and the details are typed in.
 
 Every change merged into `main` goes live automatically.
 
@@ -48,6 +59,8 @@ Every change merged into `main` goes live automatically.
 | `public/icons/` | App icons (the gold bottle with the "C" label) |
 | `public/_headers` | Cloudflare settings for caching and security |
 | `src/worker.js` | The sync service: accounts, device codes, records and photos |
+| `src/label.js` | AI label reading, called by the sync service |
+| `package.json` | The Anthropic library used by the label reader (Cloudflare installs it when it builds) |
 | `wrangler.jsonc` | Cloudflare settings: the app folder, the sync service and the database |
 
 When `index.html` changes in a way that should reach installed devices promptly, raise `VERSION` in `public/sw.js`. Installed apps pick up the new version the next time they are opened online, and show it the time after.
@@ -56,7 +69,8 @@ When `index.html` changes in a way that should reach installed devices promptly,
 
 1. **Installable app that saves on the device.** Done.
 2. **Keeping devices in step.** Sync between a person's iPhone, iPad and Mac, with an online backup on Cloudflare. Done.
-3. **Reading labels with AI and live exchange rates.** AI label reading uses each person's own Anthropic API key and stays off unless they turn it on.
+3. **Reading labels with AI.** Done, with each cellar's own key or the shared `ANTHROPIC_API_KEY` secret.
+4. **Live exchange rates.**
 
 ## Licence
 
