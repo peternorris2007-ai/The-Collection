@@ -1,8 +1,9 @@
 // The Collection: AI label reading.
 // A connected device sends one to three photos of a bottle. The Worker asks Claude to read
 // the label and returns the details for the add form, which the person checks before saving.
-// The Anthropic API key is the ANTHROPIC_API_KEY secret, set in the Cloudflare dashboard.
-// It stays on the server and is never sent to the browser.
+// Keys: a cellar account can save its own Anthropic API key in Settings. It is kept in the
+// database for that account and is never sent back to any device (only its last four characters).
+// Without one, the ANTHROPIC_API_KEY secret set in the Cloudflare dashboard is used, if there is one.
 
 import Anthropic from '@anthropic-ai/sdk';
 
@@ -66,8 +67,40 @@ The photos may show the front label, the back label or the case.`;
 
 const sniff = b64 => b64.startsWith('/9j/') ? 'image/jpeg' : b64.startsWith('iVBOR') ? 'image/png' : b64.startsWith('R0lGOD') ? 'image/gif' : b64.startsWith('UklGR') ? 'image/webp' : null;
 
+const ownKey = async (env, account) =>
+  (await env.DB.prepare('SELECT api_key FROM account_keys WHERE account = ?').bind(account).first())?.api_key || null;
+
+export async function labelKeyGet(env, me, { json }) {
+  const row = await env.DB.prepare('SELECT hint, updated FROM account_keys WHERE account = ?').bind(me.account).first();
+  return json({ own: !!row, hint: row?.hint || null, updated: row?.updated || null, server: !!env.ANTHROPIC_API_KEY });
+}
+
+export async function labelKeyPut(request, env, me, { body, json, HttpError }) {
+  const b = await body(request, 10000);
+  const key = String(b.key || '').trim();
+  if (!/^sk-ant-[A-Za-z0-9_-]{20,300}$/.test(key)) throw new HttpError(400, 'That doesn\u2019t look like an Anthropic API key. It starts with sk-ant-.');
+  // Check the key works before saving it. Looking up the model is free.
+  try { await new Anthropic({ apiKey: key, maxRetries: 1, timeout: 20_000 }).models.retrieve(MODEL); }
+  catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new HttpError(400, 'Anthropic did not accept that key. Check it was copied in full.');
+    if (e instanceof Anthropic.APIError) { console.error('Key check', e.status, e.message); throw new HttpError(502, 'The key could not be checked just now. Try again in a minute.'); }
+    throw e;
+  }
+  const hint = key.slice(-4), t = new Date().toISOString();
+  await env.DB.prepare(`INSERT INTO account_keys (account, api_key, hint, updated) VALUES (?, ?, ?, ?)
+    ON CONFLICT (account) DO UPDATE SET api_key = excluded.api_key, hint = excluded.hint, updated = excluded.updated`).bind(me.account, key, hint, t).run();
+  return json({ own: true, hint, updated: t, server: !!env.ANTHROPIC_API_KEY });
+}
+
+export async function labelKeyDelete(env, me, { json }) {
+  await env.DB.prepare('DELETE FROM account_keys WHERE account = ?').bind(me.account).run();
+  return json({ own: false, hint: null, updated: null, server: !!env.ANTHROPIC_API_KEY });
+}
+
 export async function readLabel(request, env, me, { body, json, HttpError }) {
-  if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, 'Label reading is not set up on the server yet.');
+  const own = await ownKey(env, me.account);
+  const apiKey = own || env.ANTHROPIC_API_KEY;
+  if (!apiKey) throw new HttpError(503, 'Label reading needs an Anthropic API key. Add one in Settings.');
   const b = await body(request, MAX_PHOTOS * MAX_PHOTO_CHARS + 10000);
   const kind = b.kind === 'spirit' ? 'spirit' : 'wine';
   const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, MAX_PHOTOS);
@@ -79,9 +112,10 @@ export async function readLabel(request, env, me, { body, json, HttpError }) {
     return { type: 'image', source: { type: 'base64', media_type: media, data: m[1] } };
   });
 
-  await useAllowance(env, me.account, +env.LABEL_DAILY_LIMIT || DEFAULT_DAILY_LIMIT, HttpError);
+  // The daily limit protects the shared server key; a person's own key is theirs to spend
+  if (!own) await useAllowance(env, me.account, +env.LABEL_DAILY_LIMIT || DEFAULT_DAILY_LIMIT, HttpError);
 
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 60_000 });
+  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 60_000 });
   let res;
   try {
     res = await client.beta.messages.create({
@@ -94,9 +128,9 @@ export async function readLabel(request, env, me, { body, json, HttpError }) {
       messages: [{ role: 'user', content: [...images, { type: 'text', text: `Read this ${kind} label. The current year is ${new Date().getUTCFullYear()}.` }] }],
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new HttpError(502, 'The Anthropic API key on the server was not accepted. Check the ANTHROPIC_API_KEY secret.');
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new HttpError(502, own ? 'Anthropic no longer accepts the key saved in Settings. Add a new one there.' : 'The Anthropic API key on the server was not accepted. Check the ANTHROPIC_API_KEY secret.');
     if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, 'Label reading is busy. Wait a minute and try again.');
-    if (e instanceof Anthropic.BadRequestError && /credit|billing/i.test(e.message)) throw new HttpError(402, 'The Anthropic account has run out of credit.');
+    if (e instanceof Anthropic.BadRequestError && /credit|billing/i.test(e.message)) throw new HttpError(402, own ? 'Your Anthropic account has run out of credit. Add some at console.anthropic.com.' : 'The Anthropic account has run out of credit.');
     if (e instanceof Anthropic.APIError) { console.error('Anthropic error', e.status, e.message); throw new HttpError(502, 'The label could not be read just now. Try again, or type the details in.'); }
     throw e;
   }
