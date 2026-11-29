@@ -15,7 +15,8 @@ Everything a person enters is saved **on their own device**, in the browser's st
   - When two devices change the same bottle, the last one to sync wins.
 - **Settings → Your cellar data → Make a backup** saves the whole cellar, photos included, as one `.json` file. On an iPhone or iPad, keep it in iCloud Drive.
 - **Restore a backup** loads that file. On a connected device, the restored cellar is then synced to the other devices.
-- **Start fresh** clears the example bottles but keeps the cellars, racks and name, so they can be changed to match the real ones.
+- **Start fresh** clears the example bottles, then asks how many cellars there are (one or more) and what each is called. The racks and name stay, so they can be changed to match the real ones.
+- **Cellars & racks** in Settings adds, renames and deletes cellars. Deleting a cellar that still has bottles asks whether to move them to another cellar or delete them too. With only one cellar, the cellar filters and the combined view are hidden.
 
 On iPhone and iPad, use the app from the home-screen icon. Apple may clear data saved by a website in an ordinary Safari tab after a few weeks without visits, but it does not do this to an app added to the home screen.
 
