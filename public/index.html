@@ -285,7 +285,8 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .mobile-brand .gear+.gear{margin-left:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .soon{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold-lo);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:6px;font-weight:700}
-.switch[disabled]{opacity:.45;cursor:not-allowed}
+.switch[disabled],.switch[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+#ai-msg.flash{animation:aiflash 1.6s}@keyframes aiflash{0%,60%{color:var(--gold-hi)}}
 .example{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border:1px solid var(--gold-lo);background:var(--teal-2);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:14px;color:var(--mist)}
 .example b{color:var(--cream);font-weight:600}
 .datarow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
@@ -738,13 +739,15 @@ function aiPanel(){
   const whose = ai.own ? `Labels are read with <b style="color:var(--cream)">your own key</b>, so each one costs about two US cents on your Anthropic account.`
     : ai.server ? 'Labels are read with the app&#39;s shared key. To pay for your own labels instead, add your own key.' : 'You need an Anthropic API key. Make one at console.anthropic.com under Settings, then API keys, and add some credit under Billing.';
   return `<section class="panel" id="ai-panel"><div class="setrow"><div style="min-width:0"><h3>AI label reading</h3><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0;max-width:60ch">Take a photo of a label and the app fills in the producer, wine, vintage, region, grapes and style, plus a suggested drinking window. You check the details before saving.</p><p class="note" id="ai-msg" style="margin:8px 0 0">${st}</p></div>
-  <button type="button" class="switch" id="ai-sw" role="switch" aria-checked="${can&&ai.on}" ${can?'':'aria-disabled="true" disabled'} aria-label="AI label reading"><i></i></button></div>
+  <button type="button" class="switch" id="ai-sw" role="switch" aria-checked="${can&&ai.on}" ${can?'':'aria-disabled="true"'} aria-label="AI label reading"><i></i></button></div>
   ${sync.token?`<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><h3 style="font-size:20px">Your Anthropic key</h3>${ai.own?`<div class="keyok" role="status"><span aria-hidden="true">✓</span><div><b>Key saved</b>, ending ••${esc(ai.hint)}${ai.updated?`<div class="note">Added ${new Date(ai.updated).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})}</div>`:''}</div></div>`:''}<p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">${whose} The key is kept on your cellar&#39;s server, not on this device, and is never shown again after you save it.</p>
     <form id="ai-kf" class="fgrid" style="margin-top:12px" novalidate autocomplete="off"><label class="wide">${ai.own?'Replace with a new key':'API key'}<input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
     <div class="actions wide"><button class="btn solid" type="submit" id="ai-ksave">Check and save key</button>${ai.own?`<button type="button" class="btn ghost danger" id="ai-kdel">${ai.server?'Remove my key and use the app&#39;s key':'Remove my key'}</button>`:''}</div></form>
     <p class="note" id="ai-kmsg" aria-live="polite" style="margin:8px 0 0"></p></div>`:''}</section>`;
 }
-function bindAi(){ const sw=$('#ai-sw'); if(sw&&!sw.disabled) sw.addEventListener('click',()=>{ ai.on=!ai.on; try{localStorage.setItem('tc-ai',ai.on?'on':'off')}catch(e){} sw.setAttribute('aria-checked',ai.on); $('#ai-msg').innerHTML=aiOnText(); toast(ai.on?'AI label reading is on':'AI label reading is off'); });
+function bindAi(){ const sw=$('#ai-sw'); if(sw) sw.addEventListener('click',()=>{
+    if(sw.getAttribute('aria-disabled')==='true'){ const m=$('#ai-msg'); toast(!sync.token?'Connect this device under Sync first':'Add an Anthropic key first'); m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); (!sync.token?$('#sync-panel'):($('#ai-key')||m)).scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    ai.on=!ai.on; try{localStorage.setItem('tc-ai',ai.on?'on':'off')}catch(e){} sw.setAttribute('aria-checked',ai.on); $('#ai-msg').innerHTML=aiOnText(); toast(ai.on?'AI label reading is on':'AI label reading is off'); });
   const kf=$('#ai-kf'); if(!kf) return; const msg=$('#ai-kmsg');
   const done=(j,t)=>{ ai.server=!!j.server; ai.own=!!j.own; ai.hint=j.hint||''; ai.updated=j.updated||''; aiKeep(); $('#ai-panel').outerHTML=aiPanel(); bindAi(); toast(t); };
   kf.addEventListener('submit',async e=>{ e.preventDefault(); const inp=$('#ai-key'), key=inp.value.trim(), go=$('#ai-ksave');
