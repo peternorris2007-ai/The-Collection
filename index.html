@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Collection</title>
+<meta name="description" content="A private wine cellar book: bottles, racks, tasting notes and value.">
+<meta name="theme-color" content="#0c2a2f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Collection">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: a dark cellar-book app. Side rail on desktop, bottom tab bar on phone. Single deliberate dark theme (the brand is teal and gold). */
+:root{
+  --teal-0:#081e22; --teal-1:#0c2a2f; --teal-2:#123940; --teal-3:#1a4d54; --line:#24555c;
+  --gold:#c9a45e; --gold-hi:#ecd49a; --gold-lo:#a8823f;
+  --cream:#F7F3EA; --mist:#AFC2BF; --mute:#7f9a97;
+  --red:#7a1f2b; --white-w:#d9c77a; --rose:#d98c8c; --spark:#e6d9a8; --sweet:#b5762b;
+  --ok:#7fb38a; --warn:#e0b35c; --bad:#d9776b;
+  --serif:'Cormorant Garamond', 'Cormorant', Georgia, 'Times New Roman', serif;
+  --sans:'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--teal-1);color:var(--cream);font-family:var(--sans);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--teal-1)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100%}
+/* rail */
+.rail{background:var(--teal-0);border-right:1px solid var(--line);padding:28px 20px;display:flex;flex-direction:column;gap:28px;position:sticky;top:0;height:100vh}
+.brand{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.brand svg{width:96px;height:96px;border-radius:22px}
+.wm{font-family:var(--serif);font-weight:600;letter-spacing:.14em;font-size:21px;line-height:1.1}
+.sub{font-size:9px;letter-spacing:.2em;color:var(--gold);font-weight:700;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{display:flex;align-items:center;gap:12px;background:none;border:0;padding:10px 12px;border-radius:10px;color:var(--mist);text-align:left;font-weight:600;font-size:14px}
+.nav button svg{width:20px;height:20px;flex:none}
+.nav button[aria-current="page"]{background:var(--teal-2);color:var(--gold-hi)}
+.nav .add{background:linear-gradient(135deg,var(--gold-hi),var(--gold) 50%,var(--gold-lo));color:var(--teal-1);justify-content:center;margin-top:8px}
+.nav .add[aria-current="page"]{background:linear-gradient(135deg,var(--gold-hi),var(--gold) 50%,var(--gold-lo));color:var(--teal-1)}
+.owner{margin-top:auto;font-size:12px;color:var(--mute);text-align:center}
+.owner b{display:block;color:var(--mist);font-weight:600}
+/* main */
+main{min-width:0;padding-block:28px 60px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.view{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.eyebrow{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:700}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(32px,5vw,46px);line-height:1.05;margin:4px 0 0;text-wrap:balance}
+h2{font-family:var(--serif);font-weight:600;font-size:26px;margin:0;line-height:1.15}
+h3{font-family:var(--serif);font-weight:600;font-size:21px;margin:0;line-height:1.2}
+.lede{color:var(--mist);margin:6px 0 0;max-width:62ch}
+.demo{display:inline-flex;gap:8px;align-items:center;font-size:12px;color:var(--teal-1);background:var(--gold);border-radius:999px;padding:3px 12px;font-weight:700;letter-spacing:.04em}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{background:var(--teal-2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat .n{font-family:var(--serif);font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--gold-hi)}
+.stat .l{font-size:12px;color:var(--mist);margin-top:6px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 240px;min-width:0;background:var(--teal-2);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
+.search::placeholder{color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:none;color:var(--mist);border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--gold);color:var(--teal-1);border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.card{background:var(--teal-2);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:var(--gold-lo)}
+.card .pic{aspect-ratio:4/5;max-width:100%;background:radial-gradient(ellipse at 50% 30%,#235f67 0%,var(--teal-2) 45%,var(--teal-0) 100%);display:grid;place-items:center;position:relative}
+.card .pic img{width:100%;height:100%;object-fit:cover}
+.card .pic svg{height:92%;margin-top:6%}
+.qty{position:absolute;top:10px;right:10px;background:var(--teal-0);border:1px solid var(--gold-lo);color:var(--gold-hi);border-radius:999px;font-size:12px;font-weight:700;padding:2px 9px;font-variant-numeric:tabular-nums}
+.card .meta{padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px}
+.card .prod{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.card .name{font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.15}
+.card .sm{font-size:12px;color:var(--mist)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;width:max-content;margin-top:6px}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.p-ready{color:var(--ok);background:rgba(127,179,138,.12)}
+.p-wait{color:var(--mist);background:rgba(175,194,191,.1)}
+.p-late{color:var(--bad);background:rgba(217,119,107,.12)}
+.empty{color:var(--mist);padding:30px;text-align:center;border:1px dashed var(--line);border-radius:16px}
+/* list rows */
+.rows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center;padding:12px 16px;background:var(--teal-2);border:0;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.row:last-child{border-bottom:0}
+.row .thumb{width:52px;height:64px;border-radius:8px;background:var(--teal-0);display:grid;place-items:center;overflow:hidden}
+.row .thumb svg{height:90%}.row .thumb img{width:100%;height:100%;object-fit:cover}
+.row .r{text-align:right;font-size:12px;color:var(--mist);font-variant-numeric:tabular-nums}
+.row .r b{display:block;font-size:14px;color:var(--cream)}
+.window{height:6px;background:var(--teal-0);border-radius:3px;position:relative;margin-top:7px;max-width:260px}
+.window i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--gold-lo),var(--gold-hi));border-radius:3px}
+.window b{position:absolute;top:-3px;width:2px;height:12px;background:var(--cream)}
+/* racks */
+.racks{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.rack{background:var(--teal-2);border:1px solid var(--line);border-radius:16px;padding:16px}
+.rack header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.rack header span{font-size:12px;color:var(--mist);font-variant-numeric:tabular-nums}
+.slots{display:grid;gap:5px}
+.slot{aspect-ratio:1;max-width:100%;border-radius:50%;border:1px solid var(--line);background:var(--teal-0);padding:0;position:relative}
+.slot.full{border:0}
+.slot.full:hover{outline:2px solid var(--gold-hi)}
+.rowlab{display:grid;gap:5px;font-size:10px;color:var(--mute);margin-top:6px;text-align:center}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mist)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.box{background:var(--teal-2);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.box .top{display:flex;justify-content:space-between;align-items:center}
+.boxno{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--gold-hi)}
+.box ul{margin:0;padding:0;list-style:none;font-size:13px;color:var(--mist)}
+.box li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dotted var(--line)}
+.btn{border:1px solid var(--gold);background:none;color:var(--gold-hi);border-radius:999px;padding:8px 16px;font-weight:600;font-size:13px}
+.btn.solid{background:linear-gradient(135deg,var(--gold-hi),var(--gold) 50%,var(--gold-lo));color:var(--teal-1);border:0}
+.btn.ghost{border-color:var(--line);color:var(--mist)}
+/* guide */
+.guide{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.style{background:var(--teal-2);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.style .kind{display:flex;gap:8px;align-items:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.style .kind i{width:10px;height:10px;border-radius:50%}
+.style p{margin:0;color:var(--mist);font-size:14px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.facts dt{color:var(--mute)}.facts dd{margin:0}
+.mine{font-size:13px;color:var(--gold-hi);border-top:1px solid var(--line);padding-top:8px}
+/* value */
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:120px 1fr 110px;gap:12px;align-items:center;font-size:13px}
+.bar .t{height:12px;background:var(--teal-0);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--gold-lo),var(--gold-hi))}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mist)}
+.panel{background:var(--teal-2);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.note{font-size:12px;color:var(--mute)}
+/* forms */
+form{display:flex;flex-direction:column;gap:18px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fgrid .wide{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--mist);letter-spacing:.03em}
+input,select,textarea{background:var(--teal-0);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;min-width:0;width:100%}
+textarea{min-height:90px;resize:vertical}
+fieldset{border:1px solid var(--line);border-radius:16px;padding:16px;margin:0;display:flex;flex-direction:column;gap:14px;min-width:0}
+legend{font-family:var(--serif);font-size:20px;font-weight:600;padding:0 8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;width:max-content;max-width:100%}
+.seg button{background:none;border:0;padding:8px 16px;font-size:13px;font-weight:600;color:var(--mist)}
+.seg button[aria-pressed="true"]{background:var(--gold);color:var(--teal-1)}
+.photo{border:1.5px dashed var(--gold-lo);border-radius:16px;padding:18px;display:flex;gap:16px;align-items:center;background:var(--teal-2)}
+.photo .pv{width:86px;height:108px;border-radius:10px;background:var(--teal-0);flex:none;display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:11px;text-align:center}
+.photo .pv img{width:100%;height:100%;object-fit:cover}
+.photo p{margin:4px 0 0;font-size:13px;color:var(--mist)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.cam{display:inline-flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;letter-spacing:0;font-size:13px}
+.cam:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.strip{display:flex;gap:8px;flex-wrap:wrap}.strip img{width:64px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.strip.big img{width:110px;height:138px}
+.tidy .finds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.finds li{display:grid;grid-template-columns:150px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.finds .kind,.suggest .kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.suggest{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--teal-2);border:1px solid var(--gold-lo);border-radius:12px;padding:12px 14px;font-size:14px}
+.suggest>div{min-width:0;flex:1 1 220px}
+.vtable{overflow-x:auto;margin-top:14px;border:1px solid var(--line);border-radius:12px}
+.vtable table{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+.vtable th{text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);padding:10px 12px;border-bottom:1px solid var(--line)}
+.vtable td{padding:9px 12px;border-bottom:1px solid var(--line);color:var(--mist)}.vtable td b{color:var(--cream);font-weight:600}
+.vtable .num{text-align:right;font-variant-numeric:tabular-nums}
+.lnk{color:var(--gold-hi);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gold-lo)}
+@media (max-width:860px){.finds li{grid-template-columns:1fr}}
+.cellars{display:flex;gap:4px;background:var(--teal-0);border:1px solid var(--line);border-radius:999px;padding:4px;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.cellars button{white-space:nowrap;flex:none}
+.cellars button{background:none;border:0;border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;color:var(--mist)}
+.cellars button span{font-variant-numeric:tabular-nums;opacity:.7;margin-left:4px}
+.cellars button[aria-pressed="true"]{background:var(--teal-3);color:var(--gold-hi)}
+.gear{margin-left:auto;background:none;border:1px solid var(--line);border-radius:12px;color:var(--mist);width:40px;height:40px;display:grid;place-items:center}.mobile-brand .gear svg{width:20px;height:20px;border-radius:0}
+.setrow{display:flex;gap:18px;align-items:flex-start;justify-content:space-between}
+.switch{flex:none;width:56px;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--teal-0);position:relative;padding:0}
+.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--mist);transition:left .2s}
+.switch[aria-checked="true"]{background:var(--gold);border-color:var(--gold)}.switch[aria-checked="true"] i{left:27px;background:var(--teal-1)}
+.aibox{font-size:13px;color:var(--mist);display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:10px}
+.aibox .kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.linkbtn{background:none;border:0;padding:0;color:var(--gold-hi);text-decoration:underline;text-underline-offset:3px;font-size:13px}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:dp 1s infinite alternate}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dp{from{opacity:.25}to{opacity:1}}
+input.filled,select.filled{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold-lo)}
+.stepper{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap;counter-reset:s}
+.stepper li{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--mute);padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--line)}
+.stepper li span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--teal-0);color:var(--mist)}
+.stepper li[aria-current="step"]{color:var(--gold-hi);border-color:var(--gold-lo)}
+.stepper li[aria-current="step"] span{background:var(--gold);color:var(--teal-1)}
+.stepper li.done span{background:var(--teal-3);color:var(--gold-hi)}
+.pane{display:flex;flex-direction:column;gap:18px}
+.photo.big{padding:26px;gap:24px;border-style:solid;border-color:var(--line);background:radial-gradient(ellipse at 20% 20%,#1d555c,var(--teal-2) 60%)}
+.photo.big .pv{width:120px;height:150px;border:1px dashed var(--gold-lo);color:var(--gold)}
+details.viv{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--teal-2)}
+details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:14px}
+.aidone{border:1px solid var(--gold-lo);background:var(--teal-2);border-radius:12px;padding:12px 14px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.aidone .kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+@media (max-width:860px){.stepper li{padding:4px 10px 4px 4px;font-size:12px}.photo.big{flex-direction:column;align-items:flex-start}}
+.slot.full em{font-style:normal;font-size:10px;font-weight:700;color:rgba(255,255,255,.85);display:grid;place-items:center;height:100%}
+.rack header span{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;justify-content:flex-end}
+.binbar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--teal-0);gap:2px}.binbar i{display:block}.binbar.big{height:26px}
+.binlist{list-style:none;margin:12px 0 0;padding:0;font-size:13px;color:var(--mist)}.binlist li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted var(--line)}
+.addrack{border:1.5px dashed var(--line);background:none;color:var(--gold-hi);border-radius:16px;padding:16px;font-weight:600;font-size:14px;min-height:64px}
+.addrack:hover{border-color:var(--gold-lo)}
+.cel{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.celh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.celh b{font-family:var(--serif);font-size:20px;font-weight:600}
+.rk{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--teal-1);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rkn{font-weight:600}
+.rprev{background:var(--teal-2);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.rph{font-size:13px;color:var(--gold-hi);font-variant-numeric:tabular-nums}
+.mini{display:grid;gap:3px;max-width:100%}.mini i{aspect-ratio:1;border-radius:50%;background:var(--teal-0);border:1px solid var(--line);font-style:normal;font-size:9px;font-weight:700;color:#fff;display:grid;place-items:center}.mini i.on{border:0}
+.warn{margin:0;font-size:13px;color:var(--warn);background:rgba(224,179,92,.1);border:1px solid rgba(224,179,92,.35);border-radius:10px;padding:10px 12px}
+.btn.danger{color:var(--bad);border-color:rgba(217,119,107,.5)}
+.kindtabs{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;width:max-content;max-width:100%}
+.kindtabs button{background:none;border:0;padding:8px 22px;font-weight:600;font-size:14px;color:var(--mist);font-family:var(--serif);font-size:17px}
+.kindtabs button[aria-pressed="true"]{background:var(--gold);color:var(--teal-1)}
+.opens{display:flex;flex-direction:column}
+.openrow{display:grid;grid-template-columns:22px 1fr auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.lvl{width:16px;height:40px;border:1.5px solid var(--gold-lo);border-radius:4px 4px 6px 6px;position:relative;overflow:hidden;display:block}
+.lvl i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,var(--gold-hi),#b86a1c)}
+.lvlsel{width:auto;padding:6px 10px;font-size:13px}
+.linkbtn.big{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--cream);text-decoration:none;text-align:left}
+.namegrid{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+.lockup{background:radial-gradient(ellipse at 50% 30%,#1a4d54,var(--teal-0));border:1px solid var(--line);border-radius:16px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:0}
+.lk-ic svg{width:110px;height:110px;border-radius:26px}
+.lk-wm{font-family:var(--serif);font-weight:600;letter-spacing:.14em;font-size:22px;margin-top:12px;overflow-wrap:anywhere}
+.lk-rule{width:70%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.lk-sub{font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);font-weight:700}
+@media (max-width:860px){.namegrid{grid-template-columns:1fr}}
+.zar{font-size:13px;color:var(--gold-hi);font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(4,14,16,.72);z-index:20;display:flex;justify-content:flex-end}
+.sheet{width:min(560px,100%);height:100%;overflow:auto;background:var(--teal-1);border-left:1px solid var(--line);padding:24px;padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:18px}
+.sheet .hero{display:grid;grid-template-columns:140px 1fr;gap:18px;align-items:end}
+.sheet .hero .pic{aspect-ratio:4/5;max-width:100%;border-radius:14px;background:radial-gradient(circle at 50% 35%,var(--teal-3),var(--teal-0));display:grid;place-items:center;overflow:hidden}
+.sheet .hero .pic svg{height:88%}.sheet .hero .pic img{width:100%;height:100%;object-fit:cover}
+.close{align-self:flex-end;background:none;border:1px solid var(--line);border-radius:999px;color:var(--mist);padding:6px 14px;font-size:13px}
+.dl{display:grid;grid-template-columns:130px 1fr;gap:8px 14px;font-size:14px;margin:0}
+.dl dt{color:var(--mute)}.dl dd{margin:0;font-variant-numeric:tabular-nums}
+.tn{border-left:2px solid var(--gold);padding:4px 0 4px 14px;display:flex;flex-direction:column;gap:4px}
+.tn .h{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--mist)}
+.tn .s{color:var(--gold-hi);font-weight:700}
+.tn p{margin:0;font-family:var(--serif);font-size:18px;font-style:italic;line-height:1.35}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:var(--teal-1);font-weight:700;padding:10px 18px;border-radius:999px;z-index:40;font-size:14px}
+/* phone */
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .rail{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));border-right:0;border-top:1px solid var(--line);z-index:15}
+  .rail .brand,.rail .owner{display:none}
+  .nav{flex-direction:row;justify-content:space-around;width:100%;gap:0}
+  .nav button{flex-direction:column;gap:2px;font-size:10px;padding:6px 4px;flex:1;align-items:center}
+  .nav .add{order:2;margin:0;border-radius:14px;flex:0 0 58px}
+  .nav .add span{display:none}
+  .nav .add svg{width:24px;height:24px}
+  #nav-cellar{order:0}#nav-drink{order:1}#nav-map{order:3}#nav-guide{order:4}#nav-value{order:5}#nav-settings{display:none!important}#nav-spirits{display:none!important}
+  main{padding-block:20px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .mobile-brand{display:flex!important}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .two,.fgrid{grid-template-columns:1fr}
+  .bar{grid-template-columns:90px 1fr 90px}
+  .sheet .hero{grid-template-columns:110px 1fr}
+  .dl{grid-template-columns:110px 1fr}
+}
+.mobile-brand{display:none;align-items:center;gap:12px}
+.mobile-brand svg{width:44px;height:44px;border-radius:11px}
+.mobile-brand .wm{font-size:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.soon{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold-lo);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:6px;font-weight:700}
+.switch[disabled]{opacity:.45;cursor:not-allowed}
+.example{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border:1px solid var(--gold-lo);background:var(--teal-2);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:14px;color:var(--mist)}
+.example b{color:var(--cream);font-weight:600}
+.datarow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.danger-note{color:var(--bad)}
+@media (max-width:860px){ main{padding-top:calc(20px + env(safe-area-inset-top,0px))} }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><span data-logo></span><div><div class="wm" data-bname>THE COLLECTION</div><div class="sub" style="margin-top:6px" data-bsub>Paul&#39;s private wine cellar</div></div></div>
+    <nav class="nav" aria-label="Sections">
+      <button id="nav-cellar" data-go="cellar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2h4v5c0 1.5 3 2 3 5v9a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-9c0-3 3-3.5 3-5z"/></svg><span>Cellar</span></button>
+      <button id="nav-spirits" data-go="spirits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2h4v3c0 1 3 2 3 6 0 6-2 11-5 11s-5-5-5-11c0-4 3-5 3-6z"/><path d="M8 13h8"/></svg><span>Spirits</span></button>
+      <button id="nav-drink" data-go="drink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v7M8 21h8"/></svg><span>Drink now</span></button>
+      <button id="nav-map" data-go="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><rect x="4" y="16" width="16" height="5" rx="1"/></svg><span>Racks &amp; boxes</span></button>
+      <button id="nav-guide" data-go="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></svg><span>Guide</span></button>
+      <button id="nav-value" data-go="value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Value</span></button>
+      <button id="nav-settings" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+      <button id="nav-add" class="add" data-go="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span>Add bottles</span></button>
+    </nav>
+    <div class="owner"><b data-bsub>Paul&#39;s private wine cellar</b><span id="saved-note">Saved on this device</span></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="layer"></div>
+
+<script>
+(function(){
+const YEAR = new Date().getFullYear();
+const RATES = {ZAR:1, EUR:20.4, GBP:23.6, USD:18.2}; // fixed rates for now; live rates come in a later update
+const COLOURS = {Red:'var(--red)', White:'var(--white-w)', 'Rosé':'var(--rose)', Sparkling:'var(--spark)', 'Dessert & fortified':'var(--sweet)'};
+const RAW = {Red:'#7a1f2b', White:'#d9c77a', 'Rosé':'#d98c8c', Sparkling:'#e6d9a8', 'Dessert & fortified':'#b5762b'};
+const CELLARS = [{id:'home',name:'Home cellar',place:'Under the house'},{id:'farm',name:'Stellenbosch cellar',place:'Stellenbosch'}];
+const RACKS = [{id:'A',rows:6,slots:8,label:'Rack A · Reds, left wall',for:['Red'],cellar:'home'},{id:'B',rows:6,slots:8,label:'Rack B · Reds, back wall',for:['Red'],cellar:'home'},{id:'C',rows:4,slots:6,label:'Rack C · Whites & bubbles',for:['White','Sparkling','Rosé','Dessert & fortified'],cellar:'home'},{id:'D',rows:5,slots:8,depth:2,label:'Rack D · Reds, two deep',for:['Red'],cellar:'farm'},{id:'E',rows:3,slots:6,label:'Rack E · Whites, bubbles & sweet',for:['White','Sparkling','Rosé','Dessert & fortified'],cellar:'farm'},{id:'F',type:'bin',capacity:36,rows:1,slots:36,label:'Diamond bin · Everyday reds',for:['Red'],cellar:'home'}];
+
+let brand={name:'The Collection',sub:"Paul's private wine cellar",letter:'C'};
+try{ const b=JSON.parse(localStorage.getItem('tc-brand')||'null'); if(b&&b.name) brand=b; }catch(e){}
+const autoLetter = n => ((n||'').replace(/^the\s+/i,'').trim()[0]||'C').toUpperCase();
+const logoSVG = (L) => '<svg viewBox="0 0 1024 1024" role="img" aria-label="The Collection"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd49a"/><stop offset=".5" stop-color="#c9a45e"/><stop offset="1" stop-color="#a8823f"/></linearGradient><radialGradient id="lbg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="#1a4d54"/><stop offset="1" stop-color="#0c2a2f"/></radialGradient></defs><rect width="1024" height="1024" fill="url(#lbg)"/><circle cx="512" cy="512" r="400" fill="none" stroke="url(#lg)" stroke-width="10"/><circle cx="512" cy="512" r="384" fill="none" stroke="url(#lg)" stroke-width="3" opacity=".7"/><g transform="translate(512 492) scale(1.12) translate(-512 -492)"><path d="M484,214 h56 v22 h-5 v150 C535,428 606,436 606,488 V748 q0,22 -22,22 H440 q-22,0 -22,-22 V488 C418,436 489,428 489,386 V236 h-5 Z" fill="url(#lg)"/><line x1="489" y1="300" x2="535" y2="300" stroke="#0c2a2f" stroke-width="3" opacity=".55"/><rect x="446" y="560" width="132" height="140" rx="6" fill="none" stroke="#0c2a2f" stroke-width="5" opacity=".85"/><text x="512" y="660" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-weight="600" font-size="104" fill="#0c2a2f">'+L+'</text></g><g opacity=".85"><line x1="410" y1="838" x2="490" y2="838" stroke="url(#lg)" stroke-width="4"/><line x1="534" y1="838" x2="614" y2="838" stroke="url(#lg)" stroke-width="4"/><rect x="500" y="826" width="24" height="24" transform="rotate(45 512 838)" fill="url(#lg)"/></g></svg>';
+function escL(x){ return String(x).replace(/[&<>"']/g,''); }
+let LOGO = logoSVG(escL(brand.letter));
+function applyBrand(){ LOGO=logoSVG(escL(brand.letter)); document.querySelectorAll('[data-logo]').forEach(e=>e.innerHTML=LOGO); document.querySelectorAll('[data-bname]').forEach(e=>e.textContent=brand.name.toUpperCase()); document.querySelectorAll('[data-bsub]').forEach(e=>e.textContent=brand.sub); document.title=brand.name; }
+applyBrand();
+
+// Example cellar. Not anyone's real bottles.
+let wines = [
+ {id:1,cellar:'home',producer:'Kanonkop',web:'https://www.kanonkop.co.za',name:'Paul Sauer',vintage:2019,colour:'Red',grapes:'Cabernet Sauvignon, Cabernet Franc, Merlot',region:'Stellenbosch',country:'South Africa',size:'750 ml',qty:6,price:1150,cur:'ZAR',bought:'2022-03-14',supplier:'Estate cellar door',from:2025,to:2040,loc:{type:'rack',rack:'A',row:1,slot:1},notes:[{date:'2025-12-24',who:'Family Christmas',score:95,text:'Cassis, cedar and a little graphite. Still tight but beautifully built. Leave the rest for five years.'}]},
+ {id:2,cellar:'home',producer:'Château Léoville Barton',name:'Saint-Julien',vintage:2016,colour:'Red',grapes:'Cabernet Sauvignon, Merlot',region:'Bordeaux',country:'France',size:'750 ml',qty:12,price:95,cur:'GBP',bought:'2019-06-02',supplier:'London merchant, en primeur',from:2026,to:2045,loc:{type:'box',box:3},notes:[]},
+ {id:3,cellar:'home',producer:'Eben Sadie',name:'Columella',vintage:2018,colour:'Red',grapes:'Syrah, Mourvèdre, Grenache',region:'Swartland',country:'South Africa',size:'750 ml',qty:3,price:1450,cur:'ZAR',bought:'2021-09-10',supplier:'Wine club',from:2024,to:2036,loc:{type:'rack',rack:'A',row:1,slot:3},notes:[{date:'2026-04-18',who:'Dinner with the Smiths',score:96,text:'Dark plum, fynbos and black olive. Silky. The bottle of the night.'}]},
+ {id:4,cellar:'farm',producer:'Domaine Faiveley',name:'Gevrey-Chambertin',vintage:2017,colour:'Red',grapes:'Pinot Noir',region:'Burgundy',country:'France',size:'750 ml',qty:4,price:62,cur:'EUR',bought:'2020-11-21',supplier:'Beaune, bought on holiday',from:2023,to:2030,loc:{type:'rack',rack:'D',row:1,slot:1},notes:[]},
+ {id:5,cellar:'home',producer:'Hamilton Russell',web:'https://www.hamiltonrussellvineyards.com',name:'Chardonnay',vintage:2022,colour:'White',grapes:'Chardonnay',region:'Hemel-en-Aarde',country:'South Africa',size:'750 ml',qty:5,price:620,cur:'ZAR',bought:'2024-02-08',supplier:'Estate cellar door',from:2025,to:2031,loc:{type:'rack',rack:'C',row:1,slot:2},notes:[]},
+ {id:6,cellar:'home',producer:'Graham Beck',web:'https://www.grahambeck.com',name:'Cuvée Clive',vintage:2017,colour:'Sparkling',grapes:'Chardonnay, Pinot Noir',region:'Robertson',country:'South Africa',size:'750 ml',qty:6,price:780,cur:'ZAR',bought:'2023-12-01',supplier:'Local merchant',from:2024,to:2030,loc:{type:'rack',rack:'C',row:3,slot:1},notes:[]},
+ {id:7,cellar:'farm',producer:'Penfolds',web:'https://www.penfolds.com',name:'Bin 389',vintage:2014,colour:'Red',grapes:'Cabernet Sauvignon, Shiraz',region:'South Australia',country:'Australia',size:'750 ml',qty:2,price:70,cur:'USD',bought:'2017-05-15',supplier:'Duty free',from:2020,to:2026,loc:{type:'rack',rack:'D',row:3,slot:1},notes:[]},
+ {id:8,cellar:'home',producer:'Klein Constantia',web:'https://www.kleinconstantia.com',name:'Vin de Constance',vintage:2019,colour:'Dessert & fortified',grapes:'Muscat de Frontignan',region:'Constantia',country:'South Africa',size:'500 ml',qty:4,price:1100,cur:'ZAR',bought:'2022-08-30',supplier:'Estate cellar door',from:2024,to:2060,loc:{type:'rack',rack:'C',row:2,slot:5},notes:[]},
+ {id:9,cellar:'home',producer:'Mullineux',web:'https://www.mullineux.co.za',name:'Old Vines White',vintage:2021,colour:'White',grapes:'Chenin Blanc, Clairette, Viognier',region:'Swartland',country:'South Africa',size:'750 ml',qty:6,price:420,cur:'ZAR',bought:'2023-05-19',supplier:'Wine club',from:2024,to:2030,loc:{type:'box',box:5},notes:[]},
+ {id:10,cellar:'home',producer:'Antinori',web:'https://www.antinori.it',name:'Tignanello',vintage:2018,colour:'Red',grapes:'Sangiovese, Cabernet Sauvignon',region:'Tuscany',country:'Italy',size:'750 ml',qty:3,price:115,cur:'EUR',bought:'2021-07-03',supplier:'Florence, bought on holiday',from:2024,to:2035,loc:{type:'rack',rack:'C',row:4,slot:1},notes:[]},
+ {id:11,cellar:'farm',producer:'Taittinger',web:'https://www.taittinger.com',name:'Brut Réserve',vintage:null,colour:'Sparkling',grapes:'Chardonnay, Pinot Noir, Pinot Meunier',region:'Champagne',country:'France',size:'1.5 L magnum',qty:2,price:95,cur:'EUR',bought:'2025-10-10',supplier:'Duty free',from:2025,to:2028,loc:{type:'rack',rack:'E',row:1,slot:1},notes:[]},
+ {id:12,cellar:'home',producer:'Meerlust',web:'https://www.meerlust.co.za',name:'Rubicon',vintage:2015,colour:'Red',grapes:'Cabernet Sauvignon, Merlot, Cabernet Franc',region:'Stellenbosch',country:'South Africa',size:'750 ml',qty:9,price:520,cur:'ZAR',bought:'2018-04-22',supplier:'Auction',from:2022,to:2032,loc:{type:'box',box:3},notes:[]},
+ {id:13,cellar:'home',producer:'Kanonkop',web:'https://www.kanonkop.co.za',name:'Pinotage',vintage:2020,colour:'Red',grapes:'Pinotage',region:'Stellenbosch',country:'South Africa',size:'750 ml',qty:6,price:690,cur:'ZAR',bought:'2023-03-02',supplier:'Estate cellar door',from:2026,to:2038,loc:{type:'rack',rack:'F',row:1,slot:1},notes:[]},
+ {id:14,cellar:'farm',producer:'Chamonix',web:'https://www.chamonix.co.za',name:'Rosé',vintage:2024,colour:'Rosé',grapes:'Pinot Noir',region:'Franschhoek',country:'South Africa',size:'750 ml',qty:4,price:190,cur:'ZAR',bought:'2025-01-12',supplier:'Local merchant',from:2025,to:2026,loc:{type:'box',box:7},notes:[]},
+ {id:15,cellar:'farm',producer:'Ridge',web:'https://www.ridgewine.com',name:'Monte Bello',vintage:2016,colour:'Red',grapes:'Cabernet Sauvignon',region:'Santa Cruz Mountains',country:'United States',size:'750 ml',qty:2,price:240,cur:'USD',bought:'2020-02-14',supplier:'Winery mailing list',from:2026,to:2045,loc:{type:'rack',rack:'D',row:1,slot:6},notes:[]},
+ {id:16,cellar:'home',producer:'Cederberg',web:'https://www.cederbergwine.com',name:'Five Generations Chenin Blanc',vintage:2022,colour:'White',grapes:'Chenin Blanc',region:'Cederberg',country:'South Africa',size:'750 ml',qty:6,price:330,cur:'ZAR',bought:'2024-06-01',supplier:'Wine club',from:2024,to:2032,loc:{type:'box',box:7},notes:[]},
+];
+const BOXES = {3:'Floor, under Rack A',5:'Back corner, left',7:'By the door'};
+const VIVINO_SAMPLE = `Winery,Wine name,Vintage,Region,Country,Wine type,Regional wine style,User cellar count,Wine price,Your rating,Your review,Scan date,Link to wine
+Boekenhoutskloof,Syrah,2020,Franschhoek,South Africa,Red Wine,South African Syrah,6,650,4.5,"Smoky, violets, black pepper. Lovely.",2023-08-12,https://www.vivino.com/
+Vergelegen,V,2015,Stellenbosch,South Africa,Red Wine,South African Bordeaux Blend,3,1900,4.6,,2021-05-03,https://www.vivino.com/
+Château Musar,Rouge,2015,Bekaa Valley,Lebanon,Red Wine,Lebanese Red,2,48,4.2,Needs another few years,2022-10-19,https://www.vivino.com/
+Delaire Graff,Banghoek Reserve Chardonnay,2022,Stellenbosch,South Africa,White Wine,South African Chardonnay,4,495,4.1,,2024-01-27,https://www.vivino.com/
+Krone,Night Nectar Demi-Sec,,Tulbagh,South Africa,Sparkling,South African Cap Classique,6,240,3.9,Great for Sunday lunch,2025-02-14,https://www.vivino.com/`;
+let nextId = 100;
+
+// Example spirits. Not anyone's real bottles.
+let spirits = [
+ {id:501,cellar:'home',cat:'Cognac',house:'Hennessy',name:'XO',age:'XO',cask:'French oak',abv:40,bottled:null,region:'Cognac',country:'France',size:'700 ml',qty:2,open:[{level:.6,opened:'2026-06-14'}],price:310,cur:'EUR',bought:'2025-12-20',supplier:'Duty free',shelf:'Spirits cabinet · shelf 1',web:'https://www.hennessy.com',notes:[{date:'2026-06-14',who:'After dinner',score:93,text:'Dried fig, cinnamon and dark chocolate. Long, warm finish.'}]},
+ {id:502,cellar:'home',cat:'Cognac',house:'Louis XIII',name:'Grande Champagne',age:'Up to 100 years',cask:'Tiercon oak',abv:40,bottled:null,region:'Grande Champagne, Cognac',country:'France',size:'700 ml',qty:1,open:[],price:3900,cur:'EUR',bought:'2023-09-02',supplier:'Paris',shelf:'Spirits cabinet · top shelf',web:'https://www.louis13.com',notes:[]},
+ {id:503,cellar:'home',cat:'Brandy',house:'Van Ryn&#39;s',name:'12 Year Old Distillers Reserve',age:'12 years',cask:'French oak',abv:38,bottled:null,region:'Stellenbosch',country:'South Africa',size:'750 ml',qty:3,open:[{level:.35,opened:'2026-02-01'}],price:620,cur:'ZAR',bought:'2025-11-10',supplier:'Distillery',shelf:'Spirits cabinet · shelf 2',web:'https://www.vanryns.co.za',notes:[]},
+ {id:504,cellar:'home',cat:'Whisky',house:'The Macallan',name:'18 Years Old Sherry Oak',age:'18 years',cask:'Sherry-seasoned oak',abv:43,bottled:2024,region:'Speyside',country:'Scotland',size:'700 ml',qty:2,open:[{level:.8,opened:'2026-10-03'}],price:420,cur:'GBP',bought:'2024-12-18',supplier:'London merchant',shelf:'Spirits cabinet · shelf 2',web:'https://www.themacallan.com',notes:[]},
+ {id:505,cellar:'farm',cat:'Whisky',house:'Glenfiddich',name:'18 Year Old',age:'18 years',cask:'Oloroso and bourbon casks',abv:40,bottled:2025,region:'Speyside',country:'Scotland',size:'750 ml',qty:2,open:[],price:1650,cur:'ZAR',bought:'2025-08-08',supplier:'Local merchant',shelf:'Study cabinet',web:'https://www.glenfiddich.com',notes:[]},
+ {id:506,cellar:'farm',cat:'Port',house:'Taylor&#39;s',name:'20 Year Old Tawny',age:'20 years',cask:'Oak casks',abv:20,bottled:2025,region:'Douro',country:'Portugal',size:'750 ml',qty:3,open:[{level:.5,opened:'2026-09-20'}],price:68,cur:'EUR',bought:'2025-04-11',supplier:'Porto, bought on holiday',shelf:'Study cabinet',web:'https://www.taylor.pt',notes:[]},
+ {id:507,cellar:'home',cat:'Rum',house:'Diplomático',name:'Reserva Exclusiva',age:'Up to 12 years',cask:'Bourbon and sherry casks',abv:40,bottled:null,region:'Lara',country:'Venezuela',size:'700 ml',qty:1,open:[{level:.2,opened:'2025-12-24'}],price:690,cur:'ZAR',bought:'2025-12-01',supplier:'Local merchant',shelf:'Bar trolley',notes:[]},
+];
+const SP_COL={Cognac:'#b86a1c',Brandy:'#c98a3a',Whisky:'#d4a046',Port:'#6b1420',Rum:'#8a4a14',Other:'#9aa8a6'};
+const SP_GLASS={Cognac:['#3a1a04','#c97a22','#4f2406'],Brandy:['#40220a','#d08c34','#55300c'],Whisky:['#4a2a06','#dca04a','#5c3308'],Port:['#1e0507','#701825','#2a070a'],Rum:['#2b1203','#a2601c','#3a1a05'],Other:['#2a2a2a','#9aa8a6','#2a2a2a']};
+const SP_SHAPES={Cognac:'M54,120 H66 V150 C66,164 108,172 108,238 C108,300 90,324 60,324 C30,324 12,300 12,238 C12,172 54,164 54,150 Z',
+  Whisky:'M50,44 H70 V104 C70,118 94,120 94,136 V316 Q94,323 87,323 H33 Q26,323 26,316 V136 C26,120 50,118 50,104 Z',
+  Port:'M51,30 H69 V100 C69,116 91,120 91,138 V316 Q91,325 82,325 H38 Q29,325 29,316 V138 C29,120 51,116 51,100 Z'};
+SP_SHAPES.Brandy=SP_SHAPES.Whisky; SP_SHAPES.Rum=SP_SHAPES.Port; SP_SHAPES.Other=SP_SHAPES.Whisky;
+let _sid=0;
+function spiritArt(sp){
+  if(sp.photos&&sp.photos.length) return `<img src="${sp.photos[0]}" alt="Photo of ${sp.house} ${esc(sp.name)}">`;
+  const id='s'+(++_sid), g=SP_GLASS[sp.cat]||SP_GLASS.Other, path=SP_SHAPES[sp.cat]||SP_SHAPES.Other, cog=sp.cat==='Cognac';
+  const top=cog?120:sp.cat==='Port'||sp.cat==='Rum'?30:44; const capH=cog?0:30;
+  const [lx,lw,ly,lh]= cog?[33,54,222,64]:[34,52,190,82]; const cx=lx+lw/2;
+  return `<svg viewBox="12 0 96 336" aria-hidden="true"><defs>
+  <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset=".3" stop-color="${g[1]}"/><stop offset=".55" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[2]}"/></linearGradient>
+  <linearGradient id="${id}h" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="${id}c" x1="0" x2="1"><stop offset="0" stop-color="#8a6a2c"/><stop offset=".4" stop-color="#ecd49a"/><stop offset="1" stop-color="#8a6a2c"/></linearGradient>
+  <clipPath id="${id}k"><path d="${path}"/></clipPath><radialGradient id="${id}s"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="60" cy="327" rx="46" ry="6" fill="url(#${id}s)"/>
+  ${cog?`<ellipse cx="60" cy="100" rx="13" ry="15" fill="url(#${id}c)"/><rect x="55" y="110" width="10" height="12" fill="url(#${id}c)"/>`:''}
+  <path d="${path}" fill="url(#${id}g)"/>
+  <g clip-path="url(#${id}k)">
+    ${capH?`<rect x="0" y="${top}" width="120" height="${capH}" fill="${sp.cat==='Whisky'||sp.cat==='Brandy'?'#2a1a0e':'url(#'+id+'c)'}"/>`:''}
+    <rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="${cog?24:2}" fill="#f6f0e2"/>
+    <rect x="${lx+2.5}" y="${ly+2.5}" width="${lw-5}" height="${lh-5}" rx="${cog?22:1}" fill="none" stroke="#a8823f" stroke-width=".7"/>
+    <text x="${cx}" y="${ly+17}" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="6" font-weight="700" letter-spacing=".6" fill="#1e2422">${sp.house.replace('&#39;','\'').toUpperCase().slice(0,16).replace(/'/g,'&#39;')}</text>
+    <text x="${cx}" y="${ly+lh/2+6}" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="${sp.age.length>8?8:13}" font-weight="600" font-style="italic" fill="#7a1f2b">${esc(sp.age.length>14?sp.name.slice(0,12):sp.age)}</text>
+    <rect x="${cog?30:34}" y="${top+capH+6}" width="7" height="${300-top-capH}" fill="url(#${id}h)" opacity=".5"/>
+  </g></svg>`;
+}
+const spVis = () => state.cellar==='all' ? spirits : spirits.filter(x=>x.cellar===state.cellar);
+const spZar = x => Math.round(x.price*RATES[x.cur]);
+const spBottles = x => x.qty + x.open.length;
+function kindTabs(k){ return `<div class="kindtabs" role="group" aria-label="Wine or spirits"><button data-go3="cellar" aria-pressed="${k==='wine'}">Wine</button><button data-go3="spirits" aria-pressed="${k==='spirits'}">Spirits</button></div>`; }
+function levelBar(l){ return `<span class="lvl" title="${Math.round(l*100)}% full"><i style="height:${Math.round(l*100)}%"></i></span>`; }
+function levelWord(l){ return l>=.85?'Nearly full':l>=.6?'About ¾':l>=.4?'About half':l>=.2?'About ¼':'Nearly empty'; }
+let spFilter='All';
+function spiritsView(){
+  const list=spVis(); const cats=['All',...new Set(spirits.map(x=>x.cat))];
+  const shown=list.filter(x=>spFilter==='All'||x.cat===spFilter);
+  const sealed=list.reduce((a,x)=>a+x.qty,0), openN=list.reduce((a,x)=>a+x.open.length,0), val=list.reduce((a,x)=>a+spZar(x)*spBottles(x),0);
+  const opens=list.flatMap(x=>x.open.map((o,i)=>({x,o,i}))).sort((a,b)=>a.o.level-b.o.level);
+  return `${head('Spirits','Cognac, whisky and more','Spirits don&#39;t change once bottled, so there is no drinking window. Instead the app tracks your open bottles and how full each one is.')}
+  ${kindTabs('spirits')}
+  <div class="stats">
+    <div class="stat"><div class="n">${sealed}</div><div class="l">sealed bottles</div></div>
+    <div class="stat"><div class="n">${openN}</div><div class="l">open bottles</div></div>
+    <div class="stat"><div class="n">${list.length}</div><div class="l">different spirits</div></div>
+    <div class="stat"><div class="n">${R(val/1000)}k</div><div class="l">value at cost</div></div>
+  </div>
+  ${opens.length?`<section class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h3>Open bottles</h3><span class="note">Lowest first, so you know what to replace</span></div><div class="opens">${opens.map(({x,o,i})=>`<div class="openrow">${levelBar(o.level)}<div style="min-width:0"><button class="linkbtn big" data-sp="${x.id}">${x.house} ${esc(x.name)}</button><div class="note">${levelWord(o.level)} · opened ${esc(o.opened)} · ${esc(x.shelf)}</div></div><select class="lvlsel" data-sp-lvl="${x.id}:${i}" aria-label="How full is it">${[[1,'Full'],[.75,'¾'],[.5,'½'],[.25,'¼'],[0,'Finished']].map(([v,t])=>`<option value="${v}" ${Math.abs(o.level-v)<.13?'selected':''}>${t}</option>`).join('')}</select></div>`).join('')}</div></section>`:''}
+  <div class="toolbar" style="justify-content:space-between"><div class="chips" role="group" aria-label="Filter">${cats.map(c=>`<button class="chip" data-spf="${c}" aria-pressed="${spFilter===c}">${c==='Cognac'?'Cognac':c}</button>`).join('')}</div><button class="btn solid" id="sp-add">+ Add a spirit</button></div>
+  <div class="grid">${shown.map(x=>`<button class="card" data-sp="${x.id}"><div class="pic">${spiritArt(x)}<span class="qty">×${x.qty}${x.open.length?` + ${x.open.length} open`:''}</span></div><div class="meta"><span class="prod">${x.house}</span><span class="name">${esc(x.name)}</span><span class="sm">${x.cat} · ${esc(x.age)} · ${x.abv}%</span><span class="sm" style="color:var(--mute)">${esc(x.shelf)}</span>${x.open.length?`<span class="pill p-wait">${levelWord(x.open[0].level)} open</span>`:''}</div></button>`).join('')}</div>`;
+}
+function spiritSheet(id){
+  const x=spirits.find(y=>y.id===id); if(!x) return; const layer=$('#layer');
+  layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ss-t">
+    <button class="close" id="ss-x">Close</button>
+    <div class="hero"><div class="pic">${spiritArt(x)}</div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="eyebrow">${x.house}</span><h2 id="ss-t" style="font-size:30px">${esc(x.name)}</h2><span class="sm" style="color:var(--mist)">${x.cat} · ${esc(x.age)}</span><span style="font-family:var(--serif);font-size:24px;color:var(--gold-hi)">×${x.qty} sealed${x.open.length?` · ${x.open.length} open`:''}</span></div></div>
+    <div class="actions"><button class="btn solid" id="ss-open" ${x.qty?'':'disabled'}>Open a bottle</button><button class="btn" id="ss-note">Add a tasting note</button></div>
+    ${x.open.length?`<section style="display:flex;flex-direction:column;gap:10px"><h3>Open bottles</h3>${x.open.map((o,i)=>`<div class="openrow">${levelBar(o.level)}<div><div>${levelWord(o.level)}</div><div class="note">Opened ${esc(o.opened)}</div></div><select class="lvlsel" data-sp-lvl="${x.id}:${i}" aria-label="How full is it">${[[1,'Full'],[.75,'¾'],[.5,'½'],[.25,'¼'],[0,'Finished']].map(([v,t])=>`<option value="${v}" ${Math.abs(o.level-v)<.13?'selected':''}>${t}</option>`).join('')}</select></div>`).join('')}</section>`:''}
+    <form id="snote" hidden><div class="fgrid"><label>Date<input id="sn-date" type="date" value="${new Date().toISOString().slice(0,10)}"></label><label>Score out of 100<input id="sn-score" type="number" min="50" max="100" value="92"></label><label class="wide">Occasion<input id="sn-who" placeholder="e.g. After dinner"></label><label class="wide">Nose, palate, finish<textarea id="sn-text"></textarea></label></div><div class="actions"><button class="btn solid" type="submit">Save note</button></div></form>
+    <dl class="dl">
+      <dt>Where</dt><dd>${esc(cname(x.cellar))} · ${esc(x.shelf)}</dd>
+      <dt>Type</dt><dd>${x.cat}</dd><dt>Age</dt><dd>${esc(x.age)}</dd><dt>Cask</dt><dd>${esc(x.cask)}</dd>
+      <dt>Strength</dt><dd>${x.abv}% alcohol</dd>${x.bottled?`<dt>Bottled</dt><dd>${x.bottled}</dd>`:''}
+      <dt>Region</dt><dd>${esc(x.region)}, ${esc(x.country)}</dd><dt>Bottle</dt><dd>${esc(x.size)}</dd>
+      <dt>Paid</dt><dd>${fmtCur(x.price,x.cur)} per bottle${x.cur!=='ZAR'?` (≈ ${R(spZar(x))})`:''}</dd>
+      <dt>Bought</dt><dd>${esc(x.bought)} · ${esc(x.supplier)}</dd>
+      <dt>Website</dt><dd>${x.web?`<a class="lnk" href="${esc(x.web)}" target="_blank" rel="noopener">${esc(x.web.replace(/^https?:\/\/(www\.)?/,''))} ↗</a>`:`<a class="lnk" href="https://www.google.com/search?q=${encodeURIComponent(x.house.replace('&#39;',"'")+' '+x.name)}" target="_blank" rel="noopener">Search online ↗</a>`}</dd>
+    </dl>
+    <section style="display:flex;flex-direction:column;gap:14px"><h3>Tasting notes</h3>${x.notes.length?x.notes.map(n=>`<div class="tn"><div class="h"><span>${esc(n.date)} · ${esc(n.who||'')}</span><span class="s">${n.score}/100</span></div><p>${esc(n.text)}</p></div>`).join(''):'<p class="note" style="margin:0">No notes yet.</p>'}</section>
+  </div></div>`;
+  const close=()=>{ layer.innerHTML=''; document.removeEventListener('keydown',kd); }; const kd=e=>{ if(e.key==='Escape') close(); }; document.addEventListener('keydown',kd);
+  $('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') close(); }); $('#ss-x').addEventListener('click',close);
+  $('#ss-open').addEventListener('click',()=>{ if(!x.qty) return; x.qty--; x.open.push({level:1,opened:new Date().toISOString().slice(0,10)}); spiritSheet(x.id); render(); toast('Bottle opened. Enjoy.'); });
+  $('#ss-note').addEventListener('click',()=>{ $('#snote').hidden=false; $('#sn-text').focus(); });
+  $('#snote').addEventListener('submit',e=>{ e.preventDefault(); x.notes.unshift({date:$('#sn-date').value,who:$('#sn-who').value,score:+$('#sn-score').value||'–',text:$('#sn-text').value||'No words needed.'}); spiritSheet(x.id); toast('Tasting note saved'); });
+  bindLevels(layer, ()=>spiritSheet(x.id));
+}
+function bindLevels(root, after){ root.querySelectorAll('[data-sp-lvl]').forEach(sel=>sel.addEventListener('change',()=>{ const [id,i]=sel.dataset.spLvl.split(':').map(Number); const x=spirits.find(y=>y.id===id); const v=+sel.value;
+  if(v===0){ x.open.splice(i,1); toast(`Finished. ${x.qty} sealed ${x.qty===1?'bottle':'bottles'} left.`); } else { x.open[i].level=v; toast('Level updated'); }
+  if(!x.qty&&!x.open.length) spirits=spirits.filter(y=>y!==x); render(); if(after&&spirits.includes(x)) after(); else $('#layer').innerHTML=''; })); }
+function spiritAdd(){
+  const layer=$('#layer'); let photos=[];
+  layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sa-t">
+    <button class="close" id="sa-x">Close</button><div><div class="eyebrow">Spirits</div><h2 id="sa-t" style="font-size:30px;margin-top:4px">Add a spirit</h2></div>
+    <form id="saf" novalidate style="gap:16px">
+      <div class="photo"><div class="pv" id="sa-pv">Photo</div><div style="min-width:0;display:flex;flex-direction:column;gap:10px"><div class="actions">${camBtns('sa')}</div></div></div>
+      <div class="seg" role="group" aria-label="Type">${['Cognac','Brandy','Whisky','Port','Rum','Other'].map((c,i)=>`<button type="button" data-cat="${c}" aria-pressed="${i===0}">${c}</button>`).join('')}</div>
+      <div class="fgrid">
+        <label>House or distillery<input id="sa-house" placeholder="e.g. Hennessy"></label>
+        <label>Name<input id="sa-name" placeholder="e.g. XO"></label>
+        <label>Age<input id="sa-age" placeholder="e.g. VSOP, XO or 18 years"></label>
+        <label>Strength (% alcohol)<input id="sa-abv" type="number" min="1" max="80" value="40"></label>
+        <label>Cask<input id="sa-cask" placeholder="e.g. Sherry oak"></label>
+        <label>Bottled (year)<input id="sa-bottled" inputmode="numeric" placeholder="optional"></label>
+        <label>Region<input id="sa-region" placeholder="e.g. Cognac"></label>
+        <label>Country<input id="sa-country" placeholder="e.g. France"></label>
+        <label>How many bottles<input id="sa-qty" type="number" min="1" value="1"></label>
+        <label>Bottle size<select id="sa-size"><option>700 ml</option><option>750 ml</option><option>1 L</option><option>1.5 L</option></select></label>
+        <label>Currency<select id="sa-cur">${Object.keys(RATES).map(c=>`<option>${c}</option>`).join('')}</select></label>
+        <label>Price per bottle<input id="sa-price" type="number" min="0" placeholder="0"></label>
+        <label>Cellar<select id="sa-cellar">${CELLARS.map(c=>`<option value="${c.id}" ${(state.cellar==='all'?'home':state.cellar)===c.id?'selected':''}>${c.name}</option>`).join('')}</select></label>
+        <label>Shelf or cabinet<input id="sa-shelf" list="sa-shelves" placeholder="e.g. Spirits cabinet · shelf 1"><datalist id="sa-shelves">${[...new Set(spirits.map(x=>x.shelf))].map(v=>`<option value="${v}">`).join('')}</datalist></label>
+      </div>
+      <p id="sa-err" class="note" style="color:var(--bad)" hidden></p>
+      <div class="actions"><button class="btn solid" type="submit">Add to the collection</button></div>
+    </form></div></div>`;
+  let cat='Cognac';
+  const close=()=>{ layer.innerHTML=''; }; $('#sa-x').addEventListener('click',close); $('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') close(); });
+  layer.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{ cat=b.dataset.cat; layer.querySelectorAll('[data-cat]').forEach(y=>y.setAttribute('aria-pressed',y===b)); }));
+  bindCam(layer,'sa',src=>{ photos.push(src); $('#sa-pv').innerHTML=`<img src="${photos[0]}" alt="Preview">`; });
+  $('#saf').addEventListener('submit',e=>{ e.preventDefault(); const v=k=>$('#sa-'+k).value.trim();
+    if(!v('house')||!v('name')){ const er=$('#sa-err'); er.hidden=false; er.textContent='Add the house and the name, then try again.'; return; }
+    spirits.unshift({id:nextId++,cellar:v('cellar'),cat,house:esc(v('house')),name:v('name'),age:v('age')||'Not stated',cask:v('cask')||'Not recorded',abv:+v('abv')||40,bottled:+v('bottled')||null,region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(1,+v('qty')||1),open:[],price:+v('price')||0,cur:v('cur'),bought:new Date().toISOString().slice(0,10),supplier:'Not recorded',shelf:v('shelf')||'Not recorded',notes:[],photos});
+    close(); spFilter='All'; render(); toast('Added to the collection'); });
+}
+
+const GUIDE = [
+ {name:'Cabernet Sauvignon & Bordeaux blends',kind:'Red',about:'Firm, structured reds that need time. Blackcurrant, cedar, tobacco and graphite as they age.',temp:'16 to 18 °C',glass:'Bordeaux glass',decant:'1 to 2 hours when young',food:'Lamb, rib-eye, hard cheeses',mine:'Rubicon 2015 is drinking well now. Keep Paul Sauer longer.'},
+ {name:'Pinotage',kind:'Red',about:'South Africa\'s own grape, a cross of Pinot Noir and Cinsault. Plum, mulberry and smoke, sometimes a hint of banana when young.',temp:'16 to 18 °C',glass:'Large Burgundy glass',decant:'30 minutes',food:'Braai, venison, oxtail',mine:''},
+ {name:'Pinot Noir',kind:'Red',about:'Light in colour, deep in perfume. Cherry, earth and forest floor. Burgundy is the benchmark; Hemel-en-Aarde does it well locally.',temp:'14 to 16 °C',glass:'Burgundy balloon',decant:'Rarely, just open early',food:'Duck, mushrooms, salmon',mine:''},
+ {name:'Syrah / Shiraz',kind:'Red',about:'Peppery and savoury from cooler places (Swartland, Rhône), richer and riper from warm ones (Barossa).',temp:'16 to 18 °C',glass:'Syrah glass',decant:'1 hour',food:'Game, slow-cooked lamb, charcuterie',mine:''},
+ {name:'Chenin Blanc',kind:'White',about:'The Cape\'s signature white, from crisp and fresh to rich old-vine wines that age for a decade.',temp:'10 to 12 °C',glass:'White wine glass',decant:'Old-vine styles benefit from air',food:'Seafood, pork, Cape Malay curry',mine:''},
+ {name:'Chardonnay',kind:'White',about:'Steely and citrus when unoaked, creamy with toast and hazelnut when barrel-aged.',temp:'11 to 13 °C',glass:'Wide white glass',decant:'No',food:'Crayfish, roast chicken, creamy pasta',mine:''},
+ {name:'Cap Classique & Champagne',kind:'Sparkling',about:'Made the traditional way, with the second fermentation in the bottle. Brioche, apple and citrus.',temp:'6 to 8 °C',glass:'Tulip glass',decant:'No',food:'Oysters, fried food, celebrations',mine:''},
+ {name:'Cognac',kind:'Spirit',about:'Brandy from the Cognac region of France, twice distilled and aged in French oak. VS is at least 2 years old, VSOP at least 4, and XO at least 10.',temp:'Room temperature, 18 to 20 °C',glass:'Tulip or small snifter',decant:'No. A few drops of water can open it up',food:'Dark chocolate, cigars, aged cheese',mine:''},
+ {name:'Single malt whisky',kind:'Spirit',about:'Made from malted barley at one distillery. Speyside tends to be fruity and sherried; Islay is smoky and maritime. The age is the youngest whisky in the bottle.',temp:'Room temperature',glass:'Glencairn or tulip glass',decant:'No. Add a little water to taste',food:'Smoked salmon, dark chocolate, nuts',mine:''},
+ {name:'Tawny port',kind:'Spirit',about:'Fortified wine from the Douro, aged in small casks until it turns amber. Walnut, caramel and dried fruit. Once open it keeps for a few weeks.',temp:'12 to 16 °C, lightly chilled',glass:'Small port glass',decant:'No',food:'Blue cheese, nuts, crème brûlée',mine:''},
+ {name:'Vin de Constance & sweet wines',kind:'Dessert & fortified',about:'Constantia\'s famous unfortified sweet Muscat, made from late-picked grapes. Apricot, orange peel and honey. It lasts for decades.',temp:'10 to 12 °C',glass:'Small dessert glass',decant:'No',food:'Blue cheese, crème brûlée, foie gras',mine:''},
+];
+
+const $ = (s,el=document)=>el.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const zar = w => Math.round(w.price*RATES[w.cur]);
+const R = n => 'R' + Math.round(n).toLocaleString('en-ZA').replace(/,/g,' ');
+const fmtCur = (n,c)=> ({ZAR:'R',EUR:'€',GBP:'£',USD:'$'}[c]) + Number(n).toLocaleString('en-ZA');
+const status = w => YEAR < w.from ? {k:'wait',t:'Ready '+w.from} : YEAR > w.to ? {k:'late',t:'Past its best'} : (w.to-YEAR<=1 ? {k:'late',t:'Drink by '+w.to} : {k:'ready',t:'Ready to drink'});
+const where = w => w.loc.type==='rack' ? `Rack ${w.loc.rack} · row ${w.loc.row} · slot ${w.loc.slot}` : `Box ${w.loc.box}${BOXES[w.loc.box]?' · '+BOXES[w.loc.box]:''}`;
+let _bid=0;
+const SHAPES={
+  bordeaux:'M51,10 H69 V96 C69,113 91,117 91,136 V316 Q91,325 82,325 H38 Q29,325 29,316 V136 C29,117 51,113 51,96 Z',
+  burgundy:'M52,10 H68 V84 C68,132 93,150 93,192 V316 Q93,325 84,325 H36 Q27,325 27,316 V192 C27,150 52,132 52,84 Z',
+  champagne:'M49,10 H71 V74 C71,132 95,150 95,196 V316 Q95,325 86,325 H34 Q25,325 25,316 V196 C25,150 49,132 49,74 Z',
+  sweet:'M53,46 H67 V114 C67,132 84,136 84,152 V316 Q84,325 76,325 H44 Q36,325 36,316 V152 C36,136 53,132 53,114 Z'};
+const GLASS={Red:['#070d09','#1f3326','#0a120c'],White:['#4d4a1a','#c9bf72','#3f3c14'],'Rosé':['#a35d5a','#f2c3bd','#8f4e4b'],Sparkling:['#0c1c10','#355c38','#0a170d'],'Dessert & fortified':['#4a2406','#c27a28','#3d1d05']};
+const CAPS=[['#4a0d16','#8a2232'],['#8a6a2c','#e3c27c'],['#0d0d0d','#3a3a3a'],['#c9c2ae','#f4efe2'],['#123a33','#2d6b5f']];
+function shapeOf(w){ if(w.colour==='Sparkling') return 'champagne'; if(w.colour==='Dessert & fortified') return 'sweet'; return /pinot noir|chardonnay|syrah|shiraz|grenache/i.test(w.grapes)?'burgundy':'bordeaux'; }
+function bottleArt(w){
+  if(w.photos&&w.photos.length) return `<img src="${w.photos[0]}" alt="Label photo of ${esc(w.producer)} ${esc(w.name)}">`;
+  const id='b'+(++_bid), sh=shapeOf(w), g=GLASS[w.colour]||GLASS.Red;
+  const h=[...(w.producer+w.name)].reduce((a,c)=>a+c.charCodeAt(0),0), ls=h%3, cap=CAPS[(h>>2)%CAPS.length];
+  const capEnd = sh==='champagne'?118:sh==='sweet'?84:68, capTop = sh==='sweet'?46:10;
+  const [lx,lw,ly,lh] = sh==='sweet'?[40,40,206,78]:sh==='champagne'?[31,58,214,84]:sh==='burgundy'?[33,54,212,84]:[35,50,206,88];
+  const prod=esc(w.producer.replace(/^(Château|Domaine) /,'').slice(0,18)).toUpperCase(), nm=esc(w.name.slice(0,16)), vin=w.vintage||'NV';
+  const L = ls===0 ? {bg:'#f3ecdc',ink:'#1e2422',acc:'#a8823f',font:"Cormorant Garamond, Georgia, serif"} : ls===1 ? {bg:'#fbfaf6',ink:'#151515',acc:'#7a1f2b',font:"Manrope, Helvetica, sans-serif"} : {bg:'#121212',ink:'#e3c27c',acc:'#c9a45e',font:"Cormorant Garamond, Georgia, serif"};
+  const cx=lx+lw/2;
+  return `<svg viewBox="12 0 96 336" aria-hidden="true"><defs>
+  <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset=".32" stop-color="${g[1]}"/><stop offset=".55" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[2]}"/></linearGradient>
+  <linearGradient id="${id}c" x1="0" x2="1"><stop offset="0" stop-color="${cap[0]}"/><stop offset=".35" stop-color="${cap[1]}"/><stop offset="1" stop-color="${cap[0]}"/></linearGradient>
+  <linearGradient id="${id}h" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+  <clipPath id="${id}k"><path d="${SHAPES[sh]}"/></clipPath>
+  <radialGradient id="${id}s"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="60" cy="327" rx="46" ry="6" fill="url(#${id}s)"/>
+  <path d="${SHAPES[sh]}" fill="url(#${id}g)"/>
+  <g clip-path="url(#${id}k)">
+    <rect x="0" y="${capTop}" width="120" height="${capEnd-capTop}" fill="url(#${id}c)"/>
+    <line x1="0" y1="${capEnd}" x2="120" y2="${capEnd}" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
+    ${sh==='champagne'?`<line x1="0" y1="${capEnd-14}" x2="120" y2="${capEnd-14}" stroke="#000" stroke-opacity=".2"/>`:''}
+    <rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" fill="${L.bg}"/>
+    <rect x="${lx+2.5}" y="${ly+2.5}" width="${lw-5}" height="${lh-5}" fill="none" stroke="${L.acc}" stroke-width=".6"/>
+    <text x="${cx}" y="${ly+17}" text-anchor="middle" font-family="${L.font}" font-size="${ls===1?5.2:6}" font-weight="700" letter-spacing=".6" fill="${L.ink}">${prod}</text>
+    <line x1="${cx-9}" y1="${ly+23}" x2="${cx+9}" y2="${ly+23}" stroke="${L.acc}" stroke-width=".6"/>
+    <text x="${cx}" y="${ly+40}" text-anchor="middle" font-family="${L.font}" font-size="${nm.length>11?7.4:9.5}" font-weight="600" ${ls!==1?'font-style="italic"':''} fill="${L.ink}">${nm}</text>
+    <text x="${cx}" y="${ly+lh-13}" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="600" fill="${L.acc}">${vin}</text>
+    <rect x="0" y="0" width="120" height="340" fill="url(#${id}l)"/>
+    <rect x="${sh==='sweet'?42:36}" y="${capEnd+4}" width="7" height="${325-capEnd-12}" fill="url(#${id}h)" opacity=".55"/>
+    <rect x="${sh==='sweet'?74:80}" y="${capEnd+30}" width="3" height="${325-capEnd-50}" fill="url(#${id}h)" opacity=".25"/>
+  </g></svg>`;
+}
+
+let state = {view:'cellar', q:'', filter:'All', cellar:'all'};
+try{ const c=localStorage.getItem('tc-cellar'); if(c) state.cellar=c; }catch(e){}
+const vis = () => state.cellar==='all' ? wines : wines.filter(w=>w.cellar===state.cellar);
+const cname = id => (CELLARS.find(c=>c.id===id)||{}).name||'';
+const visRacks = () => state.cellar==='all' ? RACKS : RACKS.filter(r=>r.cellar===state.cellar);
+function switcher(){ return `<div class="cellars" role="group" aria-label="Choose a cellar"><button data-cellar="all" aria-pressed="${state.cellar==='all'}">All cellars <span>${wines.reduce((a,w)=>a+w.qty,0)}</span></button>${CELLARS.map(c=>`<button data-cellar="${c.id}" aria-pressed="${state.cellar===c.id}">${c.name} <span>${wines.filter(w=>w.cellar===c.id).reduce((a,w)=>a+w.qty,0)}</span></button>`).join('')}</div>`; }
+try{ const v=localStorage.getItem('tc-view'); if(v) state.view=v; }catch(e){}
+
+function go(v){ state.view=v; try{localStorage.setItem('tc-view',v)}catch(e){} render(); window.scrollTo(0,0); }
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+
+const head = (eyebrow,title,lede) => `<div class="mobile-brand"><span data-logo2></span><div><div class="wm">${esc(brand.name).toUpperCase()}</div><div class="sub">${esc(brand.sub)}</div></div><button class="gear" data-go3="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>${!['add','settings'].includes(state.view)?switcher():''}<header><div class="eyebrow">${eyebrow}${!['add','settings'].includes(state.view)?` · ${state.cellar==='all'?'All cellars':cname(state.cellar)}`:''}</div><h1>${title}</h1>${lede?`<p class="lede">${lede}</p>`:''}</header>`;
+
+function totals(){
+  const bottles = vis().reduce((a,w)=>a+w.qty,0);
+  const value = vis().reduce((a,w)=>a+zar(w)*w.qty,0);
+  const ready = vis().filter(w=>status(w).k!=='wait').reduce((a,w)=>a+w.qty,0);
+  return {bottles,value,ready,labels:vis().length};
+}
+
+function cellar(){
+  const t = totals();
+  const filters = ['All','Red','White','Sparkling','Rosé','Dessert & fortified','Ready to drink'];
+  const q = state.q.toLowerCase();
+  const list = vis().filter(w=>{
+    if(state.filter==='Ready to drink' && status(w).k==='wait') return false;
+    if(!['All','Ready to drink'].includes(state.filter) && w.colour!==state.filter) return false;
+    return !q || [w.producer,w.name,w.region,w.country,w.grapes,w.vintage].join(' ').toLowerCase().includes(q);
+  });
+  return `${head('The cellar', 'Every bottle, in one book', '')}
+  ${kindTabs('wine')}
+  <div class="stats">
+    <div class="stat"><div class="n">${t.bottles}</div><div class="l">bottles</div></div>
+    <div class="stat"><div class="n">${t.labels}</div><div class="l">different wines</div></div>
+    <div class="stat"><div class="n">${t.ready}</div><div class="l">ready to drink now</div></div>
+    <div class="stat"><div class="n">${R(t.value/1000)}k</div><div class="l">value at cost</div></div>
+  </div>
+  <div class="toolbar"><input id="q" class="search" type="search" placeholder="Search producer, grape, region or vintage" value="${esc(state.q)}" aria-label="Search the cellar"></div>
+  <div class="chips" role="group" aria-label="Filter">${filters.map(f=>`<button class="chip" data-f="${f}" aria-pressed="${state.filter===f}">${f==='Sparkling'?'Champagne &amp; bubbles':f}</button>`).join('')}</div>
+  ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">No bottles match. Try another search or filter.</div>`}`;
+}
+function card(w){ const s=status(w); return `<button class="card" data-open="${w.id}"><div class="pic">${bottleArt(w)}<span class="qty">×${w.qty}</span></div><div class="meta"><span class="prod">${esc(w.producer)}</span><span class="name">${esc(w.name)} ${w.vintage||'NV'}</span><span class="sm">${esc(w.region)}, ${esc(w.country)}</span>${state.cellar==='all'?`<span class="sm" style="color:var(--mute)">${esc(cname(w.cellar))}</span>`:''}<span class="pill p-${s.k}">${s.t}</span></div></button>`; }
+
+function drink(){
+  const open = vis().filter(w=>status(w).k!=='wait').sort((a,b)=>a.to-b.to);
+  const soon = vis().filter(w=>status(w).k==='wait').sort((a,b)=>a.from-b.from).slice(0,5);
+  const row = w => { const span=Math.max(w.to-w.from,1), lo=Math.min(w.from,YEAR-1), hi=Math.max(w.to,YEAR+1), tot=hi-lo;
+    return `<button class="row" data-open="${w.id}"><div class="thumb">${bottleArt(w)}</div><div style="min-width:0"><div class="sm" style="color:var(--gold);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700">${esc(w.producer)}</div><div style="font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.2">${esc(w.name)} ${w.vintage||'NV'}</div><div class="window" title="Drinking window ${w.from} to ${w.to}"><i style="left:${(w.from-lo)/tot*100}%;width:${span/tot*100}%"></i><b style="left:${(YEAR-lo)/tot*100}%"></b></div></div><div class="r"><b>×${w.qty}</b>${w.from}–${w.to}<br>${esc(w.loc.type==='rack'?'Rack '+w.loc.rack+w.loc.row+'·'+w.loc.slot:'Box '+w.loc.box)}</div></button>`;};
+  return `${head('Drink now','Open these first','Bottles inside their drinking window, the ones closest to the end of the window first. The white mark on each bar is this year.')}
+  <div class="rows">${open.map(row).join('')}</div>
+  <h2>Coming into their window</h2>
+  <div class="rows">${soon.map(row).join('')}</div>`;
+}
+
+const dep = r => r.type==='bin'?1:(r.depth||1);
+const cap = r => r.rows*r.slots*dep(r);
+function occupancy(skip, racks){ racks=racks||RACKS; const fill={}; const over={}; wines.forEach(w=>{ if(w.loc.type!=='rack'||w===skip) return; const r=racks.find(x=>x.id===w.loc.rack); if(!r) return; let row=Math.max(1,w.loc.row), slot=Math.max(1,w.loc.slot); if(slot>r.slots){slot=1;row++;}
+    for(let n=0;n<w.qty;n++){ while(row<=r.rows && (fill[`${r.id}-${row}-${slot}`]||[]).length>=dep(r)){ slot++; if(slot>r.slots){slot=1;row++;} } if(row>r.rows){ over[w.id]=(over[w.id]||0)+(w.qty-n); return; } (fill[`${r.id}-${row}-${slot}`] ||= []).push(w); } });
+  Object.defineProperty(fill,'_over',{value:over}); return fill; }
+const slotFull = (r,occ,k) => (occ[k]||[]).length>=dep(r);
+function freeCount(rack,occ){ let n=0; for(let row=1;row<=rack.rows;row++) for(let s=1;s<=rack.slots;s++) n+=dep(rack)-(occ[`${rack.id}-${row}-${s}`]||[]).length; return n; }
+// Suggest an empty run of slots near similar bottles, in a rack meant for this style
+function suggestSpot(w,skip){ const occ=occupancy(skip); const qty=Math.max(1,w.qty||1); let best=null;
+  RACKS.filter(r=>r.for.includes(w.colour)&&r.cellar===(w.cellar||'home')).forEach(r=>{
+    const sim=[]; for(let row=1;row<=r.rows;row++) for(let s=1;s<=r.slots;s++){ const o=(occ[`${r.id}-${row}-${s}`]||[])[0]; if(o&&o.colour===w.colour) sim.push({row,s,score:(o.region===w.region?3:0)+(o.country===w.country?1:0)}); }
+    const anchor=sim.filter(x=>x.score>0); const near=anchor.length?anchor:sim;
+    for(let row=1;row<=r.rows;row++) for(let s=1;s<=r.slots;s++){ const take=Math.min(qty,r.slots-s+1); let ok=true; for(let k=0;k<take;k++) if((occ[`${r.id}-${row}-${s+k}`]||[]).length) ok=false; if(!ok) continue;
+      const dist=near.length?Math.min(...near.map(x=>Math.abs(x.row-row)*2+Math.abs(x.s-s))):row; const fits=take>=qty?0:20; const regionBonus=anchor.length?-5:0;
+      const cost=dist+fits+regionBonus; if(!best||cost<best.cost) best={rack:r.id,row,slot:s,cost,take:take*dep(r),label:r.label,bin:r.type==='bin',why:anchor.length?`next to your other ${w.region} ${w.colour.toLowerCase()}s`:`in the ${w.colour.toLowerCase()} rack`}; } });
+  return best; }
+function spotText(sp,qty){ if(!sp) return 'No empty slots in a matching rack. Put these in a box for now.'; if(sp.bin) return `${sp.label}, ${sp.why}.`; const end=sp.slot+Math.min(qty,sp.take)-1; return `Rack ${sp.rack}, row ${sp.row}, ${end>sp.slot?`slots ${sp.slot} to ${end}`:`slot ${sp.slot}`}, ${sp.why}${sp.take<qty?` (room for ${sp.take} here; the rest go in the next free slots)`:''}.`; }
+function tidyFindings(){ const out=[]; const occ=occupancy();
+  vis().forEach(w=>{ if(w.loc.type!=='rack') return; const r=RACKS.find(x=>x.id===w.loc.rack); if(r && !r.for.includes(w.colour)){ const sp=suggestSpot(w,w); out.push({kind:'Out of place',text:`${w.producer} ${w.name} ${w.vintage||'NV'} (${w.colour.toLowerCase()}) is in ${r.label.split(' · ')[0]} (${cname(r.cellar)}), which is for ${r.for.join(', ').toLowerCase()}.`,move:sp?`Move to ${spotText(sp,w.qty)}`:null,id:w.id,act:sp?'move':null}); } });
+  const boxIds=[...new Set(vis().filter(w=>w.loc.type==='box').map(w=>w.loc.box))];
+  boxIds.forEach(b=>{ const inside=vis().filter(w=>w.loc.type==='box'&&w.loc.box===b); const need={}; inside.forEach(w=>{ const rk=RACKS.filter(r=>r.for.includes(w.colour)&&r.cellar===w.cellar); const k=rk.map(r=>r.id).join(''); need[k]=(need[k]||0)+w.qty; });
+    const fits=Object.entries(need).every(([k,n])=>k.split('').reduce((a,id)=>a+freeCount(RACKS.find(r=>r.id===id),occ),0)>=n);
+    if(fits) out.push({kind:'Room in the racks',text:`Box ${b} (${inside.reduce((a,w)=>a+w.qty,0)} bottles) now fits in the racks.`,move:'Unpack it so the bottles are easier to find.',id:b,act:'unpack'}); });
+  vis().forEach(w=>{ if(YEAR>w.to) out.push({kind:'Past its best',text:`${w.producer} ${w.name} ${w.vintage||'NV'} passed the end of its window in ${w.to}.`,move:'Open it soon or check it with a tasting note.',id:w.id,act:'open'}); else if(w.loc.type==='box' && w.from<=YEAR && w.to-YEAR<=1) out.push({kind:'Hidden in a box',text:`${w.producer} ${w.name} ${w.vintage||'NV'} should be drunk by ${w.to} but is in Box ${w.loc.box}.`,move:'Bring it to a rack so it does not get forgotten.',id:w.id,act:'move'}); });
+  return out; }
+function moveWine(id){ const w=wines.find(x=>x.id===id); const sp=suggestSpot(w,w); if(!sp){ toast('No free slots in a matching rack.'); return; } const from=where(w); w.loc={type:'rack',rack:sp.rack,row:sp.row,slot:sp.slot}; render(); toast(`Moved to Rack ${sp.rack}, row ${sp.row}, slot ${sp.slot}`); }
+
+function map(){
+  const fill=occupancy();
+  const rackHTML = r=>{ const d=dep(r); let used=0, cells='';
+    if(r.type==='bin'){ const inside={}; for(let s2=1;s2<=r.slots;s2++){ (fill[`${r.id}-1-${s2}`]||[]).forEach(w=>{ used++; inside[w.id]=(inside[w.id]||0)+1; }); }
+      const ws=Object.keys(inside).map(id=>wines.find(w=>w.id===+id));
+      return `<section class="rack bin"><header><h3>${esc(r.label)}</h3><span>${used} of ${r.capacity} bottles <button class="linkbtn" data-rack="${r.id}">Edit</button></span></header><div class="binbar">${ws.map(w=>`<i style="flex:${inside[w.id]};background:${RAW[w.colour]}"></i>`).join('')}<i style="flex:${Math.max(0,r.capacity-used)}"></i></div><ul class="binlist">${ws.map(w=>`<li><button class="linkbtn" data-open="${w.id}">${esc(w.producer)} ${esc(w.name)} ${w.vintage||'NV'}</button><span>×${inside[w.id]}</span></li>`).join('')||'<li class="note">Empty</li>'}</ul></section>`; }
+    for(let row=1;row<=r.rows;row++) for(let s2=1;s2<=r.slots;s2++){ const here=fill[`${r.id}-${row}-${s2}`]||[]; const w=here[0]; used+=here.length;
+      cells += w ? `<button class="slot full" style="background:${RAW[w.colour]}" data-open="${w.id}" title="${esc(w.producer+' '+w.name+' '+(w.vintage||'NV'))} · row ${row}, slot ${s2}${d>1?` · ${here.length} of ${d} deep`:''}" aria-label="${esc(w.producer+' '+w.name)}, row ${row}, slot ${s2}">${d>1?`<em>${here.length}</em>`:''}</button>` : `<span class="slot" title="Empty · row ${row}, slot ${s2}"></span>`; }
+    return `<section class="rack"><header><h3>${esc(r.label)}</h3><span>${used} of ${cap(r)} bottles${d>1?` · ${d} deep`:''} <button class="linkbtn" data-rack="${r.id}">Edit</button></span></header><div class="slots" style="grid-template-columns:repeat(${r.slots},1fr)">${cells}</div></section>`; };
+  const racks = (state.cellar==='all'?CELLARS:CELLARS.filter(c=>c.id===state.cellar)).map(c=>`${state.cellar==='all'?`<h2>${c.name} <span class="note" style="font-family:var(--sans);font-size:13px">${c.place}</span></h2>`:''}<div class="racks">${RACKS.filter(r=>r.cellar===c.id).map(rackHTML).join('')}<button class="addrack" data-newrack="${c.id}">+ Add a rack</button></div>`).join('');
+  const boxIds = [...new Set(vis().filter(w=>w.loc.type==='box').map(w=>w.loc.box))].sort((a,b)=>a-b);
+  const boxes = boxIds.map(id=>{ const inside=wines.filter(w=>w.loc.type==='box'&&w.loc.box===id); const n=inside.reduce((a,w)=>a+w.qty,0);
+    return `<div class="box"><div class="top"><span class="boxno">Box ${id}</span><span class="sm" style="color:var(--mist);font-size:12px">${n} bottles</span></div><div class="note">${state.cellar==='all'?esc(cname(inside[0].cellar))+' · ':''}${esc(BOXES[id]||'')}</div><ul>${inside.map(w=>`<li><span>${esc(w.producer)} ${esc(w.name)} ${w.vintage||'NV'}</span><span>×${w.qty}</span></li>`).join('')}</ul><div class="actions"><button class="btn" data-unpack="${id}">Unpack into racks</button></div></div>`; }).join('');
+  return `${head('Racks & boxes','Where everything is','Tap a bottle in a rack to open it. When the racks are full, wine goes into numbered boxes, and you can unpack a box into empty rack slots later.')}
+  ${tidyPanel()}
+  <div class="legend">${Object.keys(RAW).map(k=>`<span><i style="background:${RAW[k]}"></i>${k}</span>`).join('')}<span><i style="border:1px solid var(--line);background:var(--teal-0)"></i>Empty slot</span></div>
+  ${racks}
+  <h2>Boxes</h2>
+  ${boxes ? `<div class="boxes">${boxes}</div>` : `<div class="empty">No boxes. Everything is in the racks.</div>`}`;
+}
+
+function tidyPanel(){ const f=tidyFindings();
+  return `<section class="panel tidy"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h3>Tidy-up check</h3><span class="note">${f.length?`${f.length} thing${f.length>1?'s':''} to sort out`:'Everything is where it should be'}</span></div>
+  ${f.length?`<ul class="finds">${f.map(x=>`<li><span class="kind">${x.kind}</span><div><div>${esc(x.text)}</div><div class="note">${esc(x.move||'')}</div></div>${x.act==='move'?`<button class="btn" data-move="${x.id}">Move it</button>`:x.act==='unpack'?`<button class="btn" data-unpack="${x.id}">Unpack</button>`:`<button class="btn ghost" data-open="${x.id}">Open</button>`}</li>`).join('')}</ul>`:''}</section>`; }
+
+function guide(){
+  return `${head('Guide','Know what you are pouring','Short notes on each wine style and spirit in the collection, with serving tips. Each card has room for your own notes.')}
+  <div class="guide">${GUIDE.map(g=>{ const have=vis().filter(w=>g.name.toLowerCase().split(/[ &/]+/).some(k=>k.length>4&&w.grapes.toLowerCase().includes(k))).reduce((a,w)=>a+w.qty,0);
+   if(g.kind==='Spirit'){ const n=spVis().filter(x=>g.name.toLowerCase().includes(x.cat.toLowerCase())||(g.name.includes('whisky')&&x.cat==='Whisky')).reduce((a,x)=>a+spBottles(x),0); return `<article class="style"><div class="kind"><i style="background:${SP_COL.Cognac}"></i>Spirit${n?` · ${n} in the collection`:''}</div><h3>${g.name}</h3><p>${g.about}</p><dl class="facts"><dt>Serve at</dt><dd>${g.temp}</dd><dt>Glass</dt><dd>${g.glass}</dd><dt>Water</dt><dd>${g.decant}</dd><dt>Pairs with</dt><dd>${g.food}</dd></dl></article>`; }
+   return `<article class="style"><div class="kind"><i style="background:${RAW[g.kind]}"></i>${g.kind}${have?` · ${have} in the cellar`:''}</div><h3>${g.name}</h3><p>${g.about}</p><dl class="facts"><dt>Serve at</dt><dd>${g.temp}</dd><dt>Glass</dt><dd>${g.glass}</dd><dt>Decant</dt><dd>${g.decant}</dd><dt>Pairs with</dt><dd>${g.food}</dd></dl>${g.mine?`<div class="mine">My note: ${g.mine}</div>`:''}</article>`;}).join('')}</div>`;
+}
+
+function value(){
+  const t = totals();
+  const by = (key)=>{ const m={}; vis().forEach(w=>{ const k=typeof key==='function'?key(w):w[key]; m[k]=(m[k]||0)+zar(w)*w.qty; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
+  const bars = (arr)=>{ const max=arr[0]?arr[0][1]:1; return `<div class="bars">${arr.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span class="t"><i style="width:${v/max*100}%"></i></span><span class="v">${R(v)}</span></div>`).join('')}</div>`; };
+  const cur = {}; vis().forEach(w=>{ cur[w.cur]=(cur[w.cur]||0)+w.qty; });
+  const sv=spVis().reduce((a,x)=>a+spZar(x)*spBottles(x),0), sb=spVis().reduce((a,x)=>a+spBottles(x),0);
+  return `${head('Value','What the collection is worth',`At purchase price, in rand. Anything bought overseas keeps its original price and currency, and the rand value is worked out on the purchase date.`)}
+  <section class="panel"><h3>Wine and spirits</h3>${bars([['Wine · '+t.bottles+' bottles',t.value],['Spirits · '+sb+' bottles',sv]])}<div class="note">Together: ${R(t.value+sv)}</div></section>
+  <div class="stats">
+    <div class="stat"><div class="n">${R(t.value)}</div><div class="l">wine at cost</div></div>
+    <div class="stat"><div class="n">${t.bottles}</div><div class="l">bottles</div></div>
+    <div class="stat"><div class="n">${R(t.value/t.bottles)}</div><div class="l">average per bottle</div></div>
+    <div class="stat"><div class="n">${Object.keys(cur).length}</div><div class="l">currencies bought in</div></div>
+  </div>
+  <div class="two">
+    <section class="panel"><h3>By country</h3>${bars(by('country'))}</section>
+    <section class="panel"><h3>By style</h3>${bars(by('colour'))}</section>
+  </div>
+  ${state.cellar==='all'?`<section class="panel"><h3>By cellar</h3>${bars(by(w=>cname(w.cellar)))}</section>`:''}
+  <section class="panel"><h3>By vintage</h3>${bars(by(w=>w.vintage?String(w.vintage):'Non-vintage').sort((a,b)=>b[0].localeCompare(a[0])))}</section>
+  <p class="note">Overseas purchases are converted to rand at the exchange rate on the day they were bought.</p>`;
+}
+
+let draft = {colour:'Red', locType:'rack', cur:'ZAR', photos:[]};
+let ai = {on:false, key:''}; // AI label reading arrives in a later update; off until then
+// Example result, only used once real label reading is switched on in a later update
+const AI_DEMO = {producer:'Kanonkop',name:'Paul Sauer',vintage:2020,colour:'Red',grapes:'Cabernet Sauvignon, Cabernet Franc, Merlot',region:'Stellenbosch',country:'South Africa',size:'750 ml',from:2027,to:2042,web:'https://www.kanonkop.co.za'};
+function settings(){
+  return `${head('Settings','Settings','')}
+  ${dataPanel()}
+  <section class="panel"><div class="setrow"><div style="min-width:0"><h3>AI label reading <span class="soon">Coming soon</span></h3><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0;max-width:60ch">Take a photo of a label and the app fills in the producer, wine, vintage, region, grapes and style, plus a suggested drinking window. You check the details before saving. It will use your own Anthropic account, so each photo costs a small fee on your account. Until it arrives, photos are kept and the details are typed in.</p></div>
+  <button type="button" class="switch" role="switch" aria-checked="false" aria-disabled="true" disabled aria-label="AI label reading, coming soon"><i></i></button></div></section>
+  <section class="panel"><h3>Name &amp; logo</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist)">Make the app your own. The name and the line under it appear on every screen, and the letter on the bottle label follows the name unless you choose another.</p>
+  <div class="namegrid"><div class="fgrid" style="align-content:start">
+    <label class="wide">Name<input id="b-name" maxlength="28" value="${esc(brand.name)}" placeholder="e.g. The Collection"></label>
+    <label class="wide">Line under the name<input id="b-sub" maxlength="40" value="${esc(brand.sub)}" placeholder="e.g. Paul's private wine cellar"></label>
+    <label>Letter on the label<input id="b-letter" maxlength="2" value="${esc(brand.letter)}"></label>
+    <div class="actions" style="align-self:end"><button type="button" class="btn solid" id="b-save">Save</button><button type="button" class="btn ghost" id="b-reset">Back to The Collection</button></div>
+  </div>
+  <div class="lockup" id="b-prev"></div></div></section>
+  <section class="panel"><h3>Cellars &amp; racks</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist)">Set up each rack to match the real one: rows, bottles per row, and how many deep. Diamond bins and wine walls can be added as a bin with a bottle count.</p>
+  ${CELLARS.map(c=>`<div class="cel"><div class="celh"><b>${c.name}</b><span class="note">${RACKS.filter(r=>r.cellar===c.id).reduce((a,r)=>a+cap(r),0)} bottle spaces</span></div>
+    ${RACKS.filter(r=>r.cellar===c.id).map(r=>`<div class="rk"><div style="min-width:0"><div class="rkn">${esc(r.label)}</div><div class="note">${r.type==='bin'?`Bin · holds ${r.capacity}`:`${r.rows} rows × ${r.slots} per row${dep(r)>1?` × ${dep(r)} deep`:''} · ${cap(r)} bottles`} · for ${r.for.length===5?'any wine':r.for.join(', ').toLowerCase()}</div></div><button class="btn ghost" data-rack="${r.id}">Edit</button></div>`).join('')}
+    <button class="addrack" data-newrack="${c.id}">+ Add a rack</button></div>`).join('')}</section>`;
+}
+function nextRackId(){ for(const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') if(!RACKS.some(r=>r.id===ch)) return ch; return 'R'+RACKS.length; }
+function rackEditor(id, cellarId){
+  const old=RACKS.find(r=>r.id===id); const isNew=!old; const rid=old?old.id:nextRackId();
+  let d = old ? {...old, for:[...old.for]} : {id:rid,type:'grid',rows:6,slots:8,depth:1,capacity:24,label:`Rack ${rid}`,for:['Red'],cellar:cellarId||'home'};
+  let armed=false;
+  const layer=$('#layer');
+  layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="re-t">
+    <button class="close" id="re-x">Close</button>
+    <div><div class="eyebrow">${isNew?'New rack':'Edit rack'}</div><h2 id="re-t" style="font-size:30px;margin-top:4px">${isNew?'Add a rack':esc(d.label)}</h2></div>
+    <form id="rf" novalidate style="gap:16px">
+      <label>Name<input id="r-name" value="${esc(d.label)}" placeholder="e.g. Rack A · Reds, left wall"></label>
+      <label>Cellar<select id="r-cellar">${CELLARS.map(c=>`<option value="${c.id}" ${d.cellar===c.id?'selected':''}>${c.name}</option>`).join('')}</select></label>
+      <div class="seg" role="group" aria-label="Kind of rack"><button type="button" data-kind="grid" aria-pressed="${d.type!=='bin'}">Rack with slots</button><button type="button" data-kind="bin" aria-pressed="${d.type==='bin'}">Bin or wine wall</button></div>
+      <div class="fgrid" id="r-grid" ${d.type==='bin'?'hidden':''}>
+        <label>Rows<input id="r-rows" type="number" min="1" max="30" value="${d.rows}"></label>
+        <label>Bottles per row<input id="r-slots" type="number" min="1" max="30" value="${d.slots}"></label>
+        <label>Bottles deep<select id="r-depth">${[1,2,3,4].map(n=>`<option ${dep(d)===n?'selected':''}>${n}</option>`).join('')}</select></label>
+      </div>
+      <div class="fgrid" id="r-bin" ${d.type==='bin'?'':'hidden'}><label>Holds how many bottles<input id="r-cap" type="number" min="1" max="500" value="${d.capacity||24}"></label></div>
+      <div><div style="font-size:12px;font-weight:600;color:var(--mist);margin-bottom:8px">What it's for</div><div class="chips" id="r-for">${Object.keys(RAW).map(k=>`<button type="button" class="chip" data-for="${k}" aria-pressed="${d.for.includes(k)}">${k}</button>`).join('')}</div></div>
+      <div class="rprev"><div class="rph"><span id="r-sum"></span></div><div id="r-pic"></div></div>
+      <p class="warn" id="r-warn" hidden></p>
+      <div class="actions"><button class="btn solid" type="submit">${isNew?'Add rack':'Save changes'}</button>${isNew?'':'<button type="button" class="btn ghost danger" id="r-del">Delete rack</button>'}</div>
+    </form></div></div>`;
+  const read=()=>{ d.label=$('#r-name').value.trim()||`Rack ${rid}`; d.cellar=$('#r-cellar').value;
+    if(d.type==='bin'){ d.capacity=Math.max(1,Math.min(500,+$('#r-cap').value||1)); d.rows=1; d.slots=d.capacity; d.depth=1; }
+    else { d.rows=Math.max(1,Math.min(30,+$('#r-rows').value||1)); d.slots=Math.max(1,Math.min(30,+$('#r-slots').value||1)); d.depth=+$('#r-depth').value||1; } };
+  const draw=()=>{ read(); const trial=RACKS.filter(r=>r.id!==rid).concat([d]); const occ=occupancy(null,trial); const over=occ._over;
+    let used=0; for(const k in occ) if(k.startsWith(rid+'-')) used+=occ[k].length;
+    $('#r-sum').textContent = d.type==='bin' ? `Holds ${d.capacity} bottles · ${used} in it now` : `${d.rows} rows × ${d.slots} per row${dep(d)>1?` × ${dep(d)} deep`:''} = ${cap(d)} bottles · ${used} in it now`;
+    if(d.type==='bin'){ $('#r-pic').innerHTML=`<div class="binbar big"><i style="flex:${used};background:var(--gold)"></i><i style="flex:${Math.max(0,d.capacity-used)}"></i></div>`; }
+    else { let cells=''; for(let row=1;row<=d.rows;row++) for(let s2=1;s2<=d.slots;s2++){ const h=occ[`${rid}-${row}-${s2}`]||[]; cells+= h.length?`<i class="on" style="background:${RAW[h[0].colour]}">${dep(d)>1?h.length:''}</i>`:'<i></i>'; }
+      $('#r-pic').innerHTML=`<div class="mini" style="grid-template-columns:repeat(${d.slots},1fr)">${cells}</div>`; }
+    const ids=Object.keys(over).filter(i=>wines.find(w=>w.id===+i&&w.loc.rack===rid)); const n=ids.reduce((a,i)=>a+over[i],0);
+    const w=$('#r-warn'); w.hidden=!n; if(n) w.innerHTML=`${n} bottle${n>1?'s no longer fit':' no longer fits'}: ${ids.map(i=>{const x=wines.find(y=>y.id===+i); return esc(x.producer+' '+x.name)+` (${over[i]})`;}).join(', ')}. When you save, ${n>1?'they move':'it moves'} to a holding box so nothing is lost.`;
+    return {over,ids}; };
+  const close=()=>{ layer.innerHTML=''; document.removeEventListener('keydown',kd); };
+  const kd=e=>{ if(e.key==='Escape') close(); }; document.addEventListener('keydown',kd);
+  $('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') close(); }); $('#re-x').addEventListener('click',close);
+  $('#rf').addEventListener('input',draw); $('#rf').addEventListener('change',draw);
+  layer.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{ d.type=b.dataset.kind; layer.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('#r-grid').hidden=d.type==='bin'; $('#r-bin').hidden=d.type!=='bin'; draw(); }));
+  layer.querySelectorAll('[data-for]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.for; d.for=d.for.includes(k)?d.for.filter(x=>x!==k):d.for.concat(k); if(!d.for.length) d.for=[k]; b.setAttribute('aria-pressed',d.for.includes(k)); layer.querySelectorAll('[data-for]').forEach(x=>x.setAttribute('aria-pressed',d.for.includes(x.dataset.for))); }));
+  const toBox=(list)=>{ if(!list.length) return null; const box=Math.max(0,...wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))+1; BOXES[box]=`From ${d.label} · needs a spot`; list.forEach(([w,n])=>{ if(n>=w.qty){ w.loc={type:'box',box}; w.cellar=d.cellar; } else { w.qty-=n; wines.push({...w,id:nextId++,qty:n,loc:{type:'box',box},notes:[],photos:w.photos}); } }); return box; };
+  $('#rf').addEventListener('submit',e=>{ e.preventDefault(); const {over,ids}=draw(); const moved=toBox(ids.map(i=>[wines.find(w=>w.id===+i),over[i]]));
+    if(old) Object.assign(old,d); else RACKS.push(d);
+    wines.forEach(w=>{ if(w.loc.type==='rack'&&w.loc.rack===rid) w.cellar=d.cellar; });
+    close(); render(); toast(moved?`Saved. Some bottles moved to Box ${moved}.`:(isNew?`${d.label} added`:'Rack saved')); });
+  const del=$('#r-del'); if(del) del.addEventListener('click',()=>{ const inRack=wines.filter(w=>w.loc.type==='rack'&&w.loc.rack===rid); const n=inRack.reduce((a,w)=>a+w.qty,0);
+    if(!armed){ armed=true; del.textContent=n?`Delete and move ${n} bottles to a box`:'Tap again to delete'; return; }
+    const moved=toBox(inRack.map(w=>[w,w.qty])); RACKS.splice(RACKS.indexOf(old),1); close(); render(); toast(moved?`Rack deleted. ${n} bottles moved to Box ${moved}.`:'Rack deleted'); });
+  draw(); $('#r-name').focus();
+}
+function bindBrand(){ const n=$('#b-name'); if(!n) return; let letterTouched=brand.letter!==autoLetter(brand.name);
+  const prev=()=>{ const L=($('#b-letter').value.trim()||autoLetter(n.value)).toUpperCase(); $('#b-prev').innerHTML=`<div class="lk-ic">${logoSVG(esc(L)).replace(/id="l(g|bg)"/g,'id="p$1"').replace(/url\(#l(g|bg)\)/g,'url(#p$1)')}</div><div class="lk-wm">${esc(n.value.trim()||'The Collection').toUpperCase()}</div><div class="lk-rule"></div><div class="lk-sub">${esc($('#b-sub').value.trim())}</div>`; };
+  n.addEventListener('input',()=>{ if(!letterTouched) $('#b-letter').value=autoLetter(n.value); prev(); });
+  $('#b-sub').addEventListener('input',prev); $('#b-letter').addEventListener('input',()=>{ letterTouched=true; prev(); });
+  $('#b-save').addEventListener('click',()=>{ brand={name:n.value.trim()||'The Collection',sub:$('#b-sub').value.trim(),letter:($('#b-letter').value.trim()||autoLetter(n.value)).toUpperCase()}; try{localStorage.setItem('tc-brand',JSON.stringify(brand))}catch(e){} applyBrand(); render(); toast('Name saved'); });
+  $('#b-reset').addEventListener('click',()=>{ n.value='The Collection'; $('#b-sub').value="Paul's private wine cellar"; $('#b-letter').value='C'; letterTouched=false; prev(); });
+  prev(); }
+function bindSettings(){ bindBrand(); bindData(); const sw=$('#ai-sw'); if(!sw) return;
+  sw.addEventListener('click',()=>{ ai.on=!ai.on; try{localStorage.setItem('tc-ai',ai.on?'on':'off')}catch(e){} sw.setAttribute('aria-checked',ai.on); $('#ai-key').hidden=!ai.on; toast(ai.on?'AI label reading is on':'AI label reading is off'); });
+  $('#ai-test').addEventListener('click',()=>{ ai.key=''; $('#f-key').value=''; $('#ai-msg').textContent='Connected. Label reading is ready.'; });
+}
+function showStep(n){ draft.step=n; document.querySelectorAll('.pane').forEach(p=>p.hidden=+p.dataset.pane!==n); document.querySelectorAll('.stepper li').forEach(li=>{ const s=+li.dataset.s; if(s===n) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); li.classList.toggle('done',s<n); }); if(n===3){ const e=$('#f-region'); e&&e.dispatchEvent(new Event('input')); } window.scrollTo({top:0,behavior:'smooth'}); }
+function aiRead(){ const box=$('#ai-box'); if(!box) return;
+  box.innerHTML='<div class="kind">Reading the label…</div><div class="dots"><i></i><i></i><i></i></div>';
+  setTimeout(()=>{ const d=AI_DEMO; const set=(id,v)=>{ const el=$('#f-'+id); if(el){ el.value=v; el.classList.add('filled'); } };
+    set('producer',d.producer); set('name',d.name); set('vintage',d.vintage); set('grapes',d.grapes); set('region',d.region); set('country',d.country); set('size',d.size); set('from',d.from); set('to',d.to); set('web',d.web);
+    draft.colour=d.colour; document.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.colour===d.colour));
+    $('#f-region').dispatchEvent(new Event('input'));
+    showStep(2); const dn=$('#ai-done'); dn.hidden=false; dn.innerHTML=`<div class="kind">Label read · please check</div><div>${esc(d.producer)} ${esc(d.name)} ${d.vintage}, ${esc(d.region)}. The filled-in fields are marked in gold. Add how many bottles and the price, then save.</div>`; },1600); }
+function add(){
+  const boxIds=[...new Set(wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))];
+  const cur=draft.cellar||(state.cellar==='all'?'home':state.cellar);
+  const st=draft.step||1;
+  return `${head('Add bottles','Add to the cellar','')}
+  <ol class="stepper" aria-label="Steps">${['Photograph','Check the details','Place it'].map((t,i)=>`<li data-s="${i+1}" ${st===i+1?'aria-current="step"':''} class="${st>i+1?'done':''}"><span>${i+1}</span>${t}</li>`).join('')}</ol>
+  <form id="addf" novalidate>
+   <div class="pane" data-pane="1" ${st===1?'':'hidden'}>
+    <div class="photo big"><div class="pv" id="pv">${draft.photos[0]?`<img src="${draft.photos[0]}" alt="Label preview">`:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'}</div><div style="min-width:0;display:flex;flex-direction:column;gap:12px"><h2>Photograph the label</h2><p style="margin:0">Hold the bottle so the front label fills the frame. ${ai.on?'The details will fill in for you.':'You can add the back label or the case too.'}</p><div class="actions">${camBtns('add')}</div><div class="aibox" id="ai-box">${ai.on?'':'<div>Take the photo, then type in the details on the next step. Reading labels automatically is coming soon.</div>'}</div><div class="strip" id="strip">${draft.photos.slice(1).map(src=>`<img src="${src}" alt="Extra photo">`).join('')}</div></div></div>
+    <div class="actions"><button type="button" class="btn solid" data-next="2">Continue</button><button type="button" class="linkbtn" data-next="2">Skip the photo and type the details</button></div>
+    <details class="viv"><summary>Moving a whole cellar across? Import from Vivino</summary>
+      <p class="note" style="margin:10px 0 12px;font-size:13px;color:var(--mist)">In Vivino, download your data, then choose the cellar file here. Wines, vintages, ratings and reviews come across. The bottles go into a holding box, and the tidy-up check suggests a rack spot for each.</p>
+      <div class="actions"><label class="btn cam" for="viv-file">Choose Vivino file</label><input id="viv-file" class="vh" type="file" accept=".csv,text/csv"><button type="button" class="btn ghost" id="viv-sample">See an example</button></div><div id="viv-out"></div></details>
+   </div>
+   <div class="pane" data-pane="2" ${st===2?'':'hidden'}>
+    <div class="aidone" id="ai-done" hidden></div>
+    <fieldset><legend>The wine</legend>
+      <div class="seg" role="group" aria-label="Style">${Object.keys(RAW).map(k=>`<button type="button" data-colour="${k}" aria-pressed="${draft.colour===k}">${k.replace(' & fortified','')}</button>`).join('')}</div>
+      <div class="fgrid">
+        <label>Producer<input id="f-producer" required placeholder="e.g. Kanonkop"></label>
+        <label>Wine<input id="f-name" required placeholder="e.g. Paul Sauer"></label>
+        <label>Vintage<input id="f-vintage" inputmode="numeric" placeholder="e.g. 2021, or blank for NV"></label>
+        <label>Bottle size<select id="f-size"><option>750 ml</option><option>375 ml</option><option>500 ml</option><option>1.5 L magnum</option><option>3 L double magnum</option></select></label>
+        <label class="wide">Grapes<input id="f-grapes" placeholder="e.g. Cabernet Sauvignon, Merlot"></label>
+        <label>Region<input id="f-region" placeholder="e.g. Stellenbosch"></label>
+        <label>Country<input id="f-country" value="South Africa"></label>
+        <label>Drink from<input id="f-from" inputmode="numeric" value="${YEAR}"></label>
+        <label>Drink by<input id="f-to" inputmode="numeric" value="${YEAR+8}"></label>
+        <label class="wide">Wine farm website<input id="f-web" type="url" placeholder="e.g. https://www.kanonkop.co.za"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Purchase</legend>
+      <div class="fgrid">
+        <label>How many bottles<input id="f-qty" type="number" min="1" value="6"></label>
+        <label>Bought from<input id="f-supplier" placeholder="e.g. cellar door, merchant, auction"></label>
+        <label>Currency<select id="f-cur">${Object.keys(RATES).map(c=>`<option ${draft.cur===c?'selected':''}>${c}</option>`).join('')}</select></label>
+        <label>Price per bottle<input id="f-price" type="number" min="0" step="0.01" placeholder="0"></label>
+        <label>Date bought<input id="f-date" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
+        <div class="zar" id="zar" aria-live="polite" style="align-self:end;padding-bottom:10px"></div>
+      </div>
+    </fieldset>
+    <p id="err" class="note" style="color:var(--bad)" hidden></p>
+    <div class="actions"><button type="button" class="btn solid" data-next="3">Continue</button><button type="button" class="btn ghost" data-next="1">Back</button></div>
+   </div>
+   <div class="pane" data-pane="3" ${st===3?'':'hidden'}>
+    <fieldset><legend>Where it goes</legend>
+      <label style="max-width:320px">Cellar<select id="f-cellar">${CELLARS.map(c=>`<option value="${c.id}" ${cur===c.id?'selected':''}>${c.name}</option>`).join('')}</select></label>
+      <div class="suggest" id="suggest" ${draft.locType==='rack'?'':'hidden'}><div><div class="kind">Suggested spot</div><div id="sg-text"></div></div><button type="button" class="btn" id="sg-use">Use this spot</button></div>
+      <div class="seg" role="group" aria-label="Location type"><button type="button" data-loc="rack" aria-pressed="${draft.locType==='rack'}">In a rack</button><button type="button" data-loc="box" aria-pressed="${draft.locType==='box'}">In a box</button></div>
+      <div class="fgrid" ${draft.locType==='rack'?'':'hidden'} id="loc-rack">
+        <label>Rack<select id="f-rack">${RACKS.filter(r=>r.cellar===cur).map(r=>`<option value="${r.id}">${esc(r.label)}</option>`).join('')}</select></label>
+        <label>Row<input id="f-row" type="number" min="1" value="1"></label>
+        <label>First slot<input id="f-slot" type="number" min="1" value="1"></label>
+      </div>
+      <div class="fgrid" ${draft.locType==='box'?'':'hidden'} id="loc-box">
+        <label>Box number<input id="f-box" type="number" min="1" value="${Math.max(0,...boxIds)+1}"></label>
+        <label>Where the box is<input id="f-boxwhere" placeholder="e.g. floor, under Rack B"></label>
+      </div>
+    </fieldset>
+    <div class="actions"><button class="btn solid" type="submit">Add to the cellar</button><button type="button" class="btn ghost" data-next="2">Back</button></div>
+   </div>
+  </form>`;
+}
+
+function parseCSV(t){ const rows=[]; let row=[],cur='',q=false; for(let i=0;i<t.length;i++){ const c=t[i]; if(q){ if(c=='"'){ if(t[i+1]=='"'){cur+='"';i++;} else q=false; } else cur+=c; } else if(c=='"') q=true; else if(c==','){row.push(cur);cur='';} else if(c=='\n'||c=='\r'){ if(c=='\r'&&t[i+1]=='\n') i++; row.push(cur); if(row.some(x=>x!=='')) rows.push(row); row=[];cur=''; } else cur+=c; } row.push(cur); if(row.some(x=>x!=='')) rows.push(row); return rows; }
+function fromVivino(text){ const rows=parseCSV(text); if(rows.length<2) return []; const h=rows[0].map(x=>x.trim().toLowerCase()); const col=(...names)=>{ for(const n of names){ const i=h.indexOf(n); if(i>=0) return i; } return -1; };
+  const c={w:col('winery','producer'),n:col('wine name','wine'),v:col('vintage'),r:col('region'),co:col('country'),t:col('wine type','type'),st:col('regional wine style','style'),q:col('user cellar count','quantity','count'),p:col('wine price','price'),rt:col('your rating','rating'),rv:col('your review','review','personal note'),d:col('scan date','date'),l:col('link to wine','link')};
+  const g=(r,i)=>i>=0?(r[i]||'').trim():'';
+  const type=t=>{ t=t.toLowerCase(); return t.includes('spark')?'Sparkling':t.includes('ros')?'Rosé':t.includes('white')?'White':(t.includes('dessert')||t.includes('fortif')||t.includes('port'))?'Dessert & fortified':'Red'; };
+  return rows.slice(1).filter(r=>g(r,c.w)||g(r,c.n)).map(r=>{ const v=+g(r,c.v)||null; const rt=parseFloat(g(r,c.rt)); return {producer:g(r,c.w)||'Unknown producer',name:g(r,c.n)||'Unnamed wine',vintage:v,colour:type(g(r,c.t)),grapes:g(r,c.st)||'Not recorded',region:g(r,c.r)||'Not recorded',country:g(r,c.co)||'Not recorded',size:'750 ml',qty:Math.max(1,parseInt(g(r,c.q))||1),price:parseFloat(g(r,c.p))||0,cur:'ZAR',bought:g(r,c.d).slice(0,10)||'Not recorded',supplier:'Imported from Vivino',from:v?v+3:YEAR,to:v?v+12:YEAR+5,notes:(g(r,c.rv)||rt)?[{date:g(r,c.d).slice(0,10)||'',who:'From Vivino',score:rt?Math.round(rt*20):'–',text:g(r,c.rv)||'Rated on Vivino.'}]:[],vivino:g(r,c.l)}; }); }
+function showVivino(list){ const out=$('#viv-out'); if(!list.length){ out.innerHTML='<p class="note" style="color:var(--bad)">That file has no wines we could read. Check it is the cellar or wine list file from Vivino.</p>'; return; }
+  const n=list.reduce((a,w)=>a+w.qty,0); const box=Math.max(0,...wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))+1;
+  out.innerHTML=`<div class="vtable"><table><thead><tr><th>Wine</th><th>Style</th><th>Region</th><th class="num">Bottles</th><th class="num">Vivino score</th></tr></thead><tbody>${list.map(w=>`<tr><td><b>${esc(w.producer)}</b> ${esc(w.name)} ${w.vintage||'NV'}</td><td>${w.colour}</td><td>${esc(w.region)}, ${esc(w.country)}</td><td class="num">${w.qty}</td><td class="num">${w.notes[0]&&w.notes[0].score!=='–'?w.notes[0].score+'/100':'–'}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin:0">${list.length} wines, ${n} bottles. They will go into Box ${box} in the ${cname(state.cellar==='all'?'home':state.cellar).toLowerCase()} until you place them. Drinking windows are a first guess from the vintage; check them later.</p><div class="actions"><button type="button" class="btn solid" id="viv-go">Import ${n} bottles</button></div>`;
+  $('#viv-go').addEventListener('click',()=>{ const vc=state.cellar==='all'?'home':state.cellar; list.forEach(w=>{ w.id=nextId++; w.cellar=vc; w.loc={type:'box',box}; w.photos=[]; wines.push(w); }); BOXES[box]='Imported from Vivino · needs a spot'; state.cellar=vc; go('map'); toast(`Imported ${n} bottles into Box ${box}`); }); }
+function bindAdd(){
+  const vf=$('#viv-file'); if(vf){ vf.addEventListener('change',e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>showVivino(fromVivino(rd.result)); rd.readAsText(file); e.target.value=''; }); $('#viv-sample').addEventListener('click',()=>showVivino(fromVivino(VIVINO_SAMPLE))); }
+  const f=$('#addf'); if(!f) return;
+  const upd=()=>{ const p=parseFloat($('#f-price').value), c=$('#f-cur').value; $('#zar').textContent = p&&c!=='ZAR' ? `≈ ${R(p*RATES[c])} per bottle at today&#39;s rate` : ''; };
+  $('#f-price').addEventListener('input',upd); $('#f-cur').addEventListener('change',e=>{draft.cur=e.target.value;upd();});
+  f.querySelectorAll('[data-colour]').forEach(b=>b.addEventListener('click',()=>{draft.colour=b.dataset.colour; f.querySelectorAll('[data-colour]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+  f.querySelectorAll('[data-loc]').forEach(b=>b.addEventListener('click',()=>{draft.locType=b.dataset.loc; f.querySelectorAll('[data-loc]').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('#loc-rack').hidden=draft.locType!=='rack'; $('#loc-box').hidden=draft.locType!=='box';}));
+  bindCam(f,'add',src=>{ const first=!draft.photos.length; draft.step=1; draft.photos.push(src); if(first&&ai.on) aiRead(); $('#pv').innerHTML=`<img src="${draft.photos[0]}" alt="Label preview">`; $('#strip').innerHTML=draft.photos.slice(1).map(x=>`<img src="${x}" alt="Extra photo">`).join(''); });
+  const sg=()=>{ if(draft.locType!=='rack') return; const w={colour:draft.colour,region:v0('region'),country:v0('country'),qty:+v0('qty')||1,cellar:v0('cellar')}; draft.sp=suggestSpot(w); $('#sg-text').textContent=spotText(draft.sp,w.qty); $('#sg-use').hidden=!draft.sp; };
+  const v0=id=>($('#f-'+id)||{value:''}).value.trim();
+  ['region','country','qty'].forEach(id=>$('#f-'+id).addEventListener('input',sg));
+  $('#f-cellar').addEventListener('change',e=>{ draft.cellar=e.target.value; $('#f-rack').innerHTML=RACKS.filter(r=>r.cellar===draft.cellar).map(r=>`<option value="${r.id}">${esc(r.label)}</option>`).join(''); sg(); });
+  f.querySelectorAll('[data-colour],[data-loc]').forEach(b=>b.addEventListener('click',()=>{ $('#suggest').hidden=draft.locType!=='rack'; sg(); }));
+  $('#sg-use').addEventListener('click',()=>{ if(!draft.sp) return; $('#f-rack').value=draft.sp.rack; $('#f-row').value=draft.sp.row; $('#f-slot').value=draft.sp.slot; toast(`Spot set: Rack ${draft.sp.rack}, row ${draft.sp.row}, slot ${draft.sp.slot}`); });
+  sg();
+  f.querySelectorAll('[data-next]').forEach(b=>b.addEventListener('click',()=>{ const n=+b.dataset.next;
+    if(n===3 && (!$('#f-producer').value.trim()||!$('#f-name').value.trim())){ const er=$('#err'); er.hidden=false; er.textContent='Add the producer and the wine name to continue.'; $('#f-producer').focus(); return; }
+    showStep(n); }));
+  f.addEventListener('submit',e=>{ e.preventDefault();
+    const v=id=>$('#f-'+id).value.trim();
+    if(!v('producer')||!v('name')){ const er=$('#err'); er.hidden=false; er.textContent='Add the producer and the wine name, then try again.'; return; }
+    const loc = draft.locType==='rack' ? {type:'rack',rack:v('rack'),row:+v('row')||1,slot:+v('slot')||1} : {type:'box',box:+v('box')||1};
+    if(loc.type==='box' && v('boxwhere')) BOXES[loc.box]=v('boxwhere');
+    const w={id:nextId++,cellar:v('cellar'),producer:v('producer'),name:v('name'),vintage:+v('vintage')||null,colour:draft.colour,grapes:v('grapes')||'Not recorded',region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(1,+v('qty')||1),price:+v('price')||0,cur:v('cur'),bought:v('date'),supplier:v('supplier')||'Not recorded',from:+v('from')||YEAR,to:+v('to')||YEAR+5,loc,notes:[],photos:draft.photos.slice(),web:v('web')};
+    wines.unshift(w); draft={colour:'Red',locType:'rack',cur:'ZAR',photos:[]};
+    state.filter='All'; state.q=''; go('cellar'); toast(`Added ${w.qty} × ${w.producer} ${w.name}`); });
+}
+
+function sheet(id){
+  const w=wines.find(x=>x.id===id); if(!w) return; const s=status(w);
+  const layer=$('#layer');
+  layer.innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+    <button class="close" id="sh-x">Close</button>
+    <div class="hero"><div class="pic">${bottleArt(w)}</div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="eyebrow">${esc(w.producer)}</span><h2 id="sh-t" style="font-size:30px">${esc(w.name)} ${w.vintage||'NV'}</h2><span class="pill p-${s.k}">${s.t}</span><span style="font-family:var(--serif);font-size:28px;color:var(--gold-hi);font-variant-numeric:tabular-nums">×${w.qty}</span></div></div>
+    <div class="actions"><button class="btn solid" id="sh-drink">Drink one</button><button class="btn" id="sh-note">Add a tasting note</button></div>
+    <section style="display:flex;flex-direction:column;gap:10px"><h3>Photos</h3><div class="strip big">${(w.photos||[]).map(src=>`<img src="${src}" alt="Photo of ${esc(w.name)}">`).join('')||'<span class="note">No photos yet. Take one of the label, the back label or the case.</span>'}</div><div class="actions">${camBtns('sh')}</div></section>
+    <form id="noteform" hidden><div class="fgrid"><label>Date<input id="n-date" type="date" value="${new Date().toISOString().slice(0,10)}"></label><label>Score out of 100<input id="n-score" type="number" min="50" max="100" value="92"></label><label class="wide">Occasion and company<input id="n-who" placeholder="e.g. Anniversary dinner"></label><label class="wide">Nose, palate, finish<textarea id="n-text" placeholder="What did it taste like?"></textarea></label><div class="wide" style="display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;font-weight:600;color:var(--mist)">Photo of the table, the food or the cork</span><div class="actions">${camBtns('n')}</div><div class="strip" id="n-strip"></div></div></div><div class="actions"><button class="btn solid" type="submit">Save note</button></div></form>
+    <dl class="dl">
+      <dt>Where</dt><dd>${esc(cname(w.cellar))} · ${esc(where(w))}</dd>
+      <dt>Grapes</dt><dd>${esc(w.grapes)}</dd>
+      <dt>Region</dt><dd>${esc(w.region)}, ${esc(w.country)}</dd>
+      <dt>Bottle</dt><dd>${esc(w.size)}</dd>
+      <dt>Drinking window</dt><dd>${w.from} to ${w.to}</dd>
+      <dt>Paid</dt><dd>${fmtCur(w.price,w.cur)} per bottle${w.cur!=='ZAR'?` (≈ ${R(zar(w))})`:''}</dd>
+      <dt>Bought</dt><dd>${esc(w.bought)} · ${esc(w.supplier)}</dd>
+      <dt>Wine farm</dt><dd>${w.web?`<a class="lnk" href="${esc(w.web)}" target="_blank" rel="noopener">${esc(w.web.replace(/^https?:\/\/(www\.)?/,''))} ↗</a>`:`<a class="lnk" href="https://www.google.com/search?q=${encodeURIComponent(w.producer+' wine estate')}" target="_blank" rel="noopener">Search for ${esc(w.producer)} ↗</a>`}${w.vivino?` · <a class="lnk" href="${esc(w.vivino)}" target="_blank" rel="noopener">Vivino ↗</a>`:''}</dd>
+      <dt>Value at cost</dt><dd>${R(zar(w)*w.qty)}</dd>
+    </dl>
+    <section style="display:flex;flex-direction:column;gap:14px"><h3>Tasting notes</h3>${w.notes.length?w.notes.map(n=>`<div class="tn"><div class="h"><span>${esc(n.date)} · ${esc(n.who||'')}</span><span class="s">${n.score}/100</span></div><p>${esc(n.text)}</p>${n.photo?`<div class="strip"><img src="${n.photo}" alt="Tasting note photo"></div>`:''}</div>`).join(''):'<p class="note" style="margin:0">No notes yet. Open one and tell the cellar book what you thought.</p>'}</section>
+  </div></div>`;
+  const close=()=>{layer.innerHTML=''; document.removeEventListener('keydown',kd);};
+  const kd=e=>{if(e.key==='Escape')close();};
+  document.addEventListener('keydown',kd);
+  $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')close();});
+  $('#sh-x').addEventListener('click',close); $('#sh-x').focus();
+  if(!w.photos) w.photos=[];
+  bindCam($('#layer'),'sh',src=>{ w.photos.push(src); sheet(w.id); render(true); toast('Photo added'); });
+  let notePhoto=null; bindCam($('#layer'),'n',src=>{ notePhoto=src; $('#n-strip').innerHTML=`<img src="${src}" alt="Tasting note photo">`; });
+  $('#sh-note').addEventListener('click',()=>{ $('#noteform').hidden=false; $('#n-text').focus(); });
+  $('#sh-drink').addEventListener('click',()=>{ if(w.qty>0){ w.qty--; toast(w.qty?`Enjoy it. ${w.qty} left.`:'That was the last bottle.'); } if(!w.qty){ wines=wines.filter(x=>x!==w); close(); render(); return; } sheet(w.id); $('#noteform').hidden=false; render(true); });
+  $('#noteform').addEventListener('submit',e=>{ e.preventDefault(); w.notes.unshift({date:$('#n-date').value,who:$('#n-who').value,score:+$('#n-score').value||'–',text:$('#n-text').value||'No words needed.',photo:notePhoto}); sheet(w.id); toast('Tasting note saved'); });
+}
+
+function camBtns(k){ return `<label class="btn solid cam" for="${k}-cam"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</label><input id="${k}-cam" class="vh" type="file" accept="image/*" capture="environment"><label class="btn cam" for="${k}-lib">Choose from library</label><input id="${k}-lib" class="vh" type="file" accept="image/*" multiple>`; }
+function bindCam(root,k,cb){ [k+'-cam',k+'-lib'].forEach(id=>{ const el=root.querySelector('#'+id); if(!el) return; el.addEventListener('change',e=>{ [...e.target.files].forEach(file=>shrink(file,cb)); e.target.value=''; }); }); }
+// Resize photos so a 1,000-bottle cellar stays light
+function shrink(file,cb){ const r=new FileReader(); r.onload=()=>{ const img=new Image(); img.onload=()=>{ const m=1200, k=Math.min(1,m/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height); try{cb(c.toDataURL('image/jpeg',.82));}catch(e){cb(r.result);} }; img.onerror=()=>cb(r.result); img.src=r.result; }; r.readAsDataURL(file); }
+function toast(msg){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+
+function render(keepSheet){
+  const views={cellar,drink,map,guide,value,add,settings,spirits:spiritsView};
+  if(!views[state.view]) state.view='cellar';
+  $('#main').innerHTML = `<div class="view">${views[state.view]()}</div>`;
+  document.querySelectorAll('[data-logo2]').forEach(e=>e.innerHTML=LOGO.replace(/id="l(g|bg)"/g,'id="m$1"').replace(/url\(#l(g|bg)\)/g,'url(#m$1)'));
+  document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current', b.dataset.go===state.view?'page':'false'));
+  $('#main').querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>sheet(+b.dataset.open)));
+  $('#main').querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{state.filter=b.dataset.f; render();}));
+  const q=$('#q'); if(q) q.addEventListener('input',e=>{ state.q=e.target.value; const pos=e.target.selectionStart; render(); const n=$('#q'); n.focus(); n.setSelectionRange(pos,pos); });
+  $('#main').querySelectorAll('[data-cellar]').forEach(b=>b.addEventListener('click',()=>{ state.cellar=b.dataset.cellar; try{localStorage.setItem('tc-cellar',state.cellar)}catch(e){} render(); }));
+  $('#main').querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>moveWine(+b.dataset.move)));
+  $('#main').querySelectorAll('[data-unpack]').forEach(b=>b.addEventListener('click',()=>unpack(+b.dataset.unpack)));
+  $('#main').querySelectorAll('[data-rack]').forEach(b=>b.addEventListener('click',()=>rackEditor(b.dataset.rack)));
+  $('#main').querySelectorAll('[data-newrack]').forEach(b=>b.addEventListener('click',()=>rackEditor(null,b.dataset.newrack)));
+  $('#main').querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>spiritSheet(+b.dataset.sp)));
+  $('#main').querySelectorAll('[data-spf]').forEach(b=>b.addEventListener('click',()=>{ spFilter=b.dataset.spf; render(); }));
+  const spa=$('#sp-add'); if(spa) spa.addEventListener('click',spiritAdd);
+  bindLevels($('#main'));
+  bindAdd(); bindSettings();
+  document.querySelectorAll('#main [data-go3]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go3)));
+}
+
+function unpack(box){
+  const inside=wines.filter(w=>w.loc.type==='box'&&w.loc.box===box); const need=inside.reduce((a,w)=>a+w.qty,0); const bc=(inside[0]||{}).cellar;
+  const occ=occupancy(); const room=RACKS.filter(r=>r.cellar===bc).reduce((a,r)=>a+freeCount(r,occ),0);
+  if(room<need){ toast(`Not enough room: Box ${box} needs ${need} spaces and the racks have ${room} free.`); return; }
+  inside.forEach(w=>{ let sp=suggestSpot(w,w); if(!sp){ const o=occupancy(w); const rk=RACKS.find(r=>r.cellar===bc&&freeCount(r,o)>0); for(let row=1;rk&&row<=rk.rows&&!sp;row++) for(let s2=1;s2<=rk.slots;s2++) if(!slotFull(rk,o,`${rk.id}-${row}-${s2}`)){ sp={rack:rk.id,row,slot:s2}; break; } }
+    if(sp) w.loc={type:'rack',rack:sp.rack,row:sp.row,slot:sp.slot}; });
+  delete BOXES[box]; render(); toast(`Box ${box} unpacked: ${need} bottles moved into the racks`);
+}
+
+// ---- Saving on this device ----
+// Everything lives in IndexedDB on this phone, tablet or computer. Nothing is sent anywhere.
+const DB_NAME='the-collection', STORE='kv', KEY='cellar';
+let meta={example:true, savedAt:null};
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open(DB_NAME,1); r.onupgradeneeded=()=>r.result.createObjectStore(STORE); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function dbGet(k){ const db=await idb(); return new Promise((res,rej)=>{ const q=db.transaction(STORE).objectStore(STORE).get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+async function dbPut(k,v){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction(STORE,'readwrite'); t.objectStore(STORE).put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+function snapshot(){ return JSON.parse(JSON.stringify({app:'the-collection',v:1,savedAt:new Date().toISOString(),example:meta.example,wines,spirits,racks:RACKS,cellars:CELLARS,boxes:BOXES,brand})); }
+function applySnapshot(d){
+  if(!d||!Array.isArray(d.wines)||!Array.isArray(d.racks)||!Array.isArray(d.cellars)) throw new Error('not a backup');
+  wines=d.wines; spirits=Array.isArray(d.spirits)?d.spirits:[];
+  RACKS.splice(0,RACKS.length,...d.racks); CELLARS.splice(0,CELLARS.length,...d.cellars);
+  Object.keys(BOXES).forEach(k=>delete BOXES[k]); Object.assign(BOXES,d.boxes||{});
+  if(d.brand&&d.brand.name){ brand=d.brand; try{localStorage.setItem('tc-brand',JSON.stringify(brand))}catch(e){} applyBrand(); }
+  meta={example:!!d.example, savedAt:d.savedAt||null};
+  nextId=Math.max(100,...wines.map(w=>+w.id||0),...spirits.map(x=>+x.id||0))+1;
+  if(state.cellar!=='all'&&!CELLARS.some(c=>c.id===state.cellar)) state.cellar='all';
+}
+let saveTimer=null, saveFailed=false;
+function saveSoon(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveNow,400); }
+async function saveNow(){ clearTimeout(saveTimer); try{ const d=snapshot(); await dbPut(KEY,d); meta.savedAt=d.savedAt; saveFailed=false; }catch(e){ if(!saveFailed){ saveFailed=true; _toast('Could not save on this device. Please make a backup.'); } } }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveNow(); });
+window.addEventListener('pagehide',saveNow);
+// Save after every change: changes always end in a redraw or a confirmation message
+const _render=render; render=function(k){ _render(k); exampleNote(); saveSoon(); };
+const _toast=toast; toast=function(m){ _toast(m); saveSoon(); };
+function exampleNote(){ if(!meta.example||state.view!=='cellar') return; const v=$('#main .view'); if(!v||$('#ex-note')) return;
+  const n=document.createElement('div'); n.className='example'; n.id='ex-note';
+  n.innerHTML='<span><b>This is an example cellar.</b> Look around, then start fresh with your own bottles.</span><button class="btn ghost" type="button">Start fresh</button>';
+  n.querySelector('button').addEventListener('click',()=>go('settings'));
+  const hd=v.querySelector('header'); hd?hd.after(n):v.prepend(n); }
+
+function dataPanel(){
+  const n=wines.reduce((a,w)=>a+w.qty,0)+spirits.reduce((a,x)=>a+x.qty,0);
+  return `<section class="panel"><h3>Your cellar data</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Everything is saved on this device, and works with no signal. ${n} bottles are saved here${meta.savedAt?`, last saved ${new Date(meta.savedAt).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}. Make a backup now and then, and keep it somewhere safe such as iCloud Drive. Keeping your devices in step automatically comes in a later update.</p>
+  <div class="datarow"><button type="button" class="btn solid" id="d-backup">Make a backup</button><label class="btn" for="d-restore">Restore a backup</label><input id="d-restore" class="vh" type="file" accept=".json,application/json"><button type="button" class="btn ghost danger" id="d-fresh">${meta.example?'Start fresh':'Clear all bottles'}</button></div>
+  <p class="note" id="d-msg" aria-live="polite" style="margin:10px 0 0"></p></section>`;
+}
+function bindData(){ const b=$('#d-backup'); if(!b) return; let armed=false;
+  b.addEventListener('click',async()=>{ await saveNow(); const d=snapshot(); const blob=new Blob([JSON.stringify(d)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`${(brand.name||'the-collection').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}-backup-${d.savedAt.slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); $('#d-msg').textContent='Backup made. On iPhone and iPad, choose where to keep it, for example iCloud Drive.'; });
+  $('#d-restore').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const r=new FileReader();
+    r.onload=async()=>{ let d; try{ d=JSON.parse(r.result); if(d.app!=='the-collection') throw 0; applySnapshot(d); }catch(err){ $('#d-msg').innerHTML='<span class="danger-note">That file is not a backup from this app, so nothing was changed.</span>'; return; }
+      await saveNow(); render(); toast(`Backup restored: ${wines.length} wines, ${spirits.length} spirits`); };
+    r.readAsText(f); });
+  const fr=$('#d-fresh'); fr.addEventListener('click',async()=>{ if(!armed){ armed=true; fr.textContent=meta.example?'Tap again to clear the example bottles':'Tap again to delete every bottle'; $('#d-msg').textContent=meta.example?'Your cellars, racks and name stay, so you can change them to match yours.':'This cannot be undone unless you have a backup.'; return; }
+    wines=[]; spirits=[]; Object.keys(BOXES).forEach(k=>delete BOXES[k]); meta.example=false; await saveNow(); render(); toast('Ready for your own bottles'); });
+}
+async function boot(){
+  try{ const d=await dbGet(KEY); if(d) applySnapshot(d); else await saveNow(); }catch(e){ /* private browsing: still works, but nothing is kept */ }
+  try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  render();
+}
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+boot();
+})();
+</script>
+</body>
+</html>
