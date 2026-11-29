@@ -7,10 +7,10 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 
-const MODEL = 'claude-opus-5-5';
+export const MODEL = 'claude-opus-5-5';
 const MAX_PHOTOS = 3;
 const MAX_PHOTO_CHARS = 4 * 1024 * 1024; // matches the sync service's photo limit
-const DEFAULT_DAILY_LIMIT = 100;          // label reads per cellar account per day (LABEL_DAILY_LIMIT to change)
+export const DEFAULT_DAILY_LIMIT = 100;   // AI requests (labels and pairings) per cellar account per day on the shared key (LABEL_DAILY_LIMIT to change)
 
 export const WINE_STYLES = ['Red', 'White', 'Rosé', 'Sparkling', 'Dessert & fortified'];
 export const WINE_SIZES = ['750 ml', '375 ml', '500 ml', '1.5 L magnum', '3 L double magnum'];
@@ -68,7 +68,7 @@ region, alcohol and producer details that the front leaves out. Where photos dis
 
 const sniff = b64 => b64.startsWith('/9j/') ? 'image/jpeg' : b64.startsWith('iVBOR') ? 'image/png' : b64.startsWith('R0lGOD') ? 'image/gif' : b64.startsWith('UklGR') ? 'image/webp' : null;
 
-const ownKey = async (env, account) =>
+export const ownKey = async (env, account) =>
   (await env.DB.prepare('SELECT api_key FROM account_keys WHERE account = ?').bind(account).first())?.api_key || null;
 
 export async function labelKeyGet(env, me, { json }) {
@@ -142,12 +142,13 @@ export async function readLabel(request, env, me, { body, json, HttpError }) {
   return json({ kind, result: out });
 }
 
-// One row per account per day, so a lost phone or a bug can't run up a large bill
-async function useAllowance(env, account, limit, HttpError) {
+// One row per account per day, so a lost phone or a bug can't run up a large bill.
+// Label reads and food pairings share the same daily allowance on the shared key.
+export async function useAllowance(env, account, limit, HttpError) {
   const day = new Date().toISOString().slice(0, 10);
   const row = await env.DB.prepare(
     `INSERT INTO label_reads (account, day, n) VALUES (?, ?, 1)
      ON CONFLICT (account, day) DO UPDATE SET n = n + 1 RETURNING n`
   ).bind(account, day).first();
-  if (row && row.n > limit) throw new HttpError(429, `That is ${limit} labels read today, the daily limit. It resets at midnight (UTC).`);
+  if (row && row.n > limit) throw new HttpError(429, `That is ${limit} AI requests today (labels and pairings), the daily limit. It resets at midnight (UTC).`);
 }
