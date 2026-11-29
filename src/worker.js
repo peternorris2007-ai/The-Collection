@@ -16,8 +16,13 @@
 //   POST /api/label reads a label photo with Claude for a connected device. It uses the account's
 //   own Anthropic key if one was saved in Settings (/api/label/key), else the ANTHROPIC_API_KEY
 //   secret. Keys never leave the server.
+//
+// Food pairing (src/pair.js)
+//   POST /api/pair suggests bottles from the person's own cellar for a dish, with the same key
+//   and the same daily allowance as label reading.
 
 import { readLabel, labelKeyGet, labelKeyPut, labelKeyDelete } from './label.js';
+import { pairFood } from './pair.js';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
@@ -69,6 +74,7 @@ async function route(request, env, url) {
   if (m === 'POST' && p === '/api/pair') return pair(env, me);
   if (m === 'POST' && p === '/api/sync') return sync(request, env, me);
   if (m === 'POST' && p === '/api/label') return readLabel(request, env, me, { body, json, HttpError });
+  if (m === 'POST' && p === '/api/pair') return pairFood(request, env, me, { body, json, HttpError });
   if (p === '/api/label/key') {
     if (m === 'GET') return labelKeyGet(env, me, { json });
     if (m === 'PUT') return labelKeyPut(request, env, me, { body, json, HttpError });
