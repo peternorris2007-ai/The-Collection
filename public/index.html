@@ -283,6 +283,9 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .example b{color:var(--cream);font-weight:600}
 .datarow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .danger-note{color:var(--bad)}
+.ph{position:relative;display:inline-block;flex:none}
+.phx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold-lo);background:rgba(8,30,34,.85);color:var(--cream);font-size:18px;line-height:1;display:grid;place-items:center}
+#ef section{display:flex;flex-direction:column;gap:12px}
 .pair{margin-top:14px;border:1px solid var(--gold-lo);background:var(--teal-1);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
 .pair .kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
 .pair .code{font-family:var(--serif);font-size:40px;letter-spacing:.12em;color:var(--gold-hi);line-height:1.1}
@@ -425,7 +428,7 @@ function spiritSheet(id){
   layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ss-t">
     <button class="close" id="ss-x">Close</button>
     <div class="hero"><div class="pic">${spiritArt(x)}</div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="eyebrow">${x.house}</span><h2 id="ss-t" style="font-size:30px">${esc(x.name)}</h2><span class="sm" style="color:var(--mist)">${x.cat} · ${esc(x.age)}</span><span style="font-family:var(--serif);font-size:24px;color:var(--gold-hi)">×${x.qty} sealed${x.open.length?` · ${x.open.length} open`:''}</span></div></div>
-    <div class="actions"><button class="btn solid" id="ss-open" ${x.qty?'':'disabled'}>Open a bottle</button><button class="btn" id="ss-note">Add a tasting note</button></div>
+    <div class="actions"><button class="btn solid" id="ss-open" ${x.qty?'':'disabled'}>Open a bottle</button><button class="btn" id="ss-note">Add a tasting note</button><button class="btn ghost" id="ss-edit">Edit details</button></div>
     ${x.open.length?`<section style="display:flex;flex-direction:column;gap:10px"><h3>Open bottles</h3>${x.open.map((o,i)=>`<div class="openrow">${levelBar(o.level)}<div><div>${levelWord(o.level)}</div><div class="note">Opened ${esc(o.opened)}</div></div><select class="lvlsel" data-sp-lvl="${x.id}:${i}" aria-label="How full is it">${[[1,'Full'],[.75,'¾'],[.5,'½'],[.25,'¼'],[0,'Finished']].map(([v,t])=>`<option value="${v}" ${Math.abs(o.level-v)<.13?'selected':''}>${t}</option>`).join('')}</select></div>`).join('')}</section>`:''}
     <form id="snote" hidden><div class="fgrid"><label>Date<input id="sn-date" type="date" value="${new Date().toISOString().slice(0,10)}"></label><label>Score out of 100<input id="sn-score" type="number" min="50" max="100" value="92"></label><label class="wide">Occasion<input id="sn-who" placeholder="e.g. After dinner"></label><label class="wide">Nose, palate, finish<textarea id="sn-text"></textarea></label></div><div class="actions"><button class="btn solid" type="submit">Save note</button></div></form>
     <dl class="dl">
@@ -442,6 +445,7 @@ function spiritSheet(id){
   const close=()=>{ layer.innerHTML=''; document.removeEventListener('keydown',kd); }; const kd=e=>{ if(e.key==='Escape') close(); }; document.addEventListener('keydown',kd);
   $('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') close(); }); $('#ss-x').addEventListener('click',close);
   $('#ss-open').addEventListener('click',()=>{ if(!x.qty) return; x.qty--; x.open.push({level:1,opened:new Date().toISOString().slice(0,10)}); spiritSheet(x.id); render(); toast('Bottle opened. Enjoy.'); });
+  $('#ss-edit').addEventListener('click',()=>{ close(); editor('spirit',x.id); });
   $('#ss-note').addEventListener('click',()=>{ $('#snote').hidden=false; $('#sn-text').focus(); });
   $('#snote').addEventListener('submit',e=>{ e.preventDefault(); x.notes.unshift({date:$('#sn-date').value,who:$('#sn-who').value,score:+$('#sn-score').value||'–',text:$('#sn-text').value||'No words needed.'}); spiritSheet(x.id); toast('Tasting note saved'); });
   bindLevels(layer, ()=>spiritSheet(x.id));
@@ -887,7 +891,7 @@ function sheet(id){
   layer.innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
     <button class="close" id="sh-x">Close</button>
     <div class="hero"><div class="pic">${bottleArt(w)}</div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="eyebrow">${esc(w.producer)}</span><h2 id="sh-t" style="font-size:30px">${esc(w.name)} ${w.vintage||'NV'}</h2><span class="pill p-${s.k}">${s.t}</span><span style="font-family:var(--serif);font-size:28px;color:var(--gold-hi);font-variant-numeric:tabular-nums">×${w.qty}</span></div></div>
-    <div class="actions"><button class="btn solid" id="sh-drink">Drink one</button><button class="btn" id="sh-note">Add a tasting note</button></div>
+    <div class="actions"><button class="btn solid" id="sh-drink">Drink one</button><button class="btn" id="sh-note">Add a tasting note</button><button class="btn ghost" id="sh-edit">Edit details</button></div>
     <section style="display:flex;flex-direction:column;gap:10px"><h3>Photos</h3><div class="strip big">${(w.photos||[]).map(src=>`<img src="${src}" alt="Photo of ${esc(w.name)}">`).join('')||'<span class="note">No photos yet. Take one of the label, the back label or the case.</span>'}</div><div class="actions">${camBtns('sh')}</div></section>
     <form id="noteform" hidden><div class="fgrid"><label>Date<input id="n-date" type="date" value="${new Date().toISOString().slice(0,10)}"></label><label>Score out of 100<input id="n-score" type="number" min="50" max="100" value="92"></label><label class="wide">Occasion and company<input id="n-who" placeholder="e.g. Anniversary dinner"></label><label class="wide">Nose, palate, finish<textarea id="n-text" placeholder="What did it taste like?"></textarea></label><div class="wide" style="display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;font-weight:600;color:var(--mist)">Photo of the table, the food or the cork</span><div class="actions">${camBtns('n')}</div><div class="strip" id="n-strip"></div></div></div><div class="actions"><button class="btn solid" type="submit">Save note</button></div></form>
     <dl class="dl">
@@ -911,9 +915,88 @@ function sheet(id){
   if(!w.photos) w.photos=[];
   bindCam($('#layer'),'sh',src=>{ w.photos.push(src); sheet(w.id); render(true); toast('Photo added'); });
   let notePhoto=null; bindCam($('#layer'),'n',src=>{ notePhoto=src; $('#n-strip').innerHTML=`<img src="${src}" alt="Tasting note photo">`; });
+  $('#sh-edit').addEventListener('click',()=>{ close(); editor('wine',w.id); });
   $('#sh-note').addEventListener('click',()=>{ $('#noteform').hidden=false; $('#n-text').focus(); });
   $('#sh-drink').addEventListener('click',()=>{ if(w.qty>0){ w.qty--; toast(w.qty?`Enjoy it. ${w.qty} left.`:'That was the last bottle.'); } if(!w.qty){ wines=wines.filter(x=>x!==w); close(); render(); return; } sheet(w.id); $('#noteform').hidden=false; render(true); });
   $('#noteform').addEventListener('submit',e=>{ e.preventDefault(); w.notes.unshift({date:$('#n-date').value,who:$('#n-who').value,score:+$('#n-score').value||'–',text:$('#n-text').value||'No words needed.',photo:notePhoto}); sheet(w.id); toast('Tasting note saved'); });
+}
+
+// ---- Editing a wine or a spirit ----
+const unesc=s=>{ const t=document.createElement('textarea'); t.innerHTML=String(s??''); return t.value; };
+const SIZES=['750 ml','375 ml','500 ml','1.5 L magnum','3 L double magnum','700 ml','1 L'];
+const notRec=v=>v==='Not recorded'||v==='Not stated'?'':v;
+function editor(kind,id){
+  const isWine=kind==='wine'; const arr=isWine?wines:spirits; const x=arr.find(y=>y.id===id); if(!x) return;
+  const layer=$('#layer'); let photos=(x.photos||[]).slice(); let armed=false;
+  const opt=(list,v)=>list.map(o=>{ const [val,t]=Array.isArray(o)?o:[o,o]; return `<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(t)}</option>`; }).join('');
+  const inp=(k,label,v,extra='')=>`<label${extra.includes('wide')?' class="wide"':''}>${label}<input id="e-${k}" value="${esc(v??'')}" ${extra.replace('wide','')}></label>`;
+  const sizes=SIZES.includes(x.size)?SIZES:[x.size,...SIZES];
+  const loc=x.loc||{type:'box',box:1};
+  const fields=isWine?`
+    ${inp('producer','Producer',x.producer,'wide')}${inp('name','Wine',x.name,'wide')}
+    ${inp('vintage','Vintage',x.vintage||'','inputmode="numeric" placeholder="Leave empty for NV"')}
+    <label>Colour<select id="e-colour">${opt(Object.keys(RAW),x.colour)}</select></label>
+    ${inp('grapes','Grapes',notRec(x.grapes),'wide')}${inp('region','Region',notRec(x.region))}${inp('country','Country',notRec(x.country))}
+    <label>Bottle size<select id="e-size">${opt(sizes,x.size)}</select></label>${inp('qty','How many bottles',x.qty,'type="number" min="0" max="999"')}
+    ${inp('from','Drink from (year)',x.from,'inputmode="numeric"')}${inp('to','Drink by (year)',x.to,'inputmode="numeric"')}`
+  :`
+    <label>Type<select id="e-cat">${opt(['Cognac','Brandy','Whisky','Port','Rum','Other'],x.cat)}</select></label>
+    ${inp('house','House or distillery',unesc(x.house))}${inp('name','Name',x.name,'wide')}
+    ${inp('age','Age',notRec(x.age))}${inp('abv','Strength (% alcohol)',x.abv,'type="number" min="1" max="80"')}
+    ${inp('cask','Cask',notRec(x.cask))}${inp('bottled','Bottled (year)',x.bottled||'','inputmode="numeric" placeholder="optional"')}
+    ${inp('region','Region',notRec(x.region))}${inp('country','Country',notRec(x.country))}
+    <label>Bottle size<select id="e-size">${opt(sizes,x.size)}</select></label>${inp('qty','Sealed bottles',x.qty,'type="number" min="0" max="999"')}`;
+  const buying=`${inp('price','Price per bottle',x.price,'type="number" min="0" step="any"')}
+    <label>Currency<select id="e-cur">${opt(Object.keys(RATES),x.cur)}</select></label>
+    ${inp('bought','Bought on',x.bought,'type="date"')}${inp('supplier','Bought from',notRec(x.supplier))}
+    ${inp('web',isWine?'Wine farm website':'Website',x.web||'','wide type="url" placeholder="https://"')}`;
+  const where=isWine?`<label>Cellar<select id="e-cellar">${opt(CELLARS.map(c=>[c.id,c.name]),x.cellar)}</select></label>
+    <label>Kept in<select id="e-lt">${opt([['rack','A rack'],['box','A box']],loc.type)}</select></label>
+    <label id="e-rk">Rack<select id="e-rack"></select></label>${inp('row','Row',loc.row||1,'type="number" min="1"')}${inp('slot','Slot',loc.slot||1,'type="number" min="1"')}
+    ${inp('box','Box number',loc.box||1,'type="number" min="1"')}<p class="warn wide" id="e-warn" hidden></p>`
+  :`<label>Cellar<select id="e-cellar">${opt(CELLARS.map(c=>[c.id,c.name]),x.cellar)}</select></label>${inp('shelf','Shelf or cabinet',notRec(x.shelf))}`;
+  layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="e-t">
+    <button class="close" id="e-x">Cancel</button>
+    <div><div class="eyebrow">Edit ${isWine?'wine':'spirit'}</div><h2 id="e-t" style="font-size:30px;margin-top:4px">${esc(isWine?x.producer+' '+x.name:unesc(x.house)+' '+x.name)}</h2></div>
+    <form id="ef" novalidate style="gap:18px">
+      <section><h3>The ${isWine?'wine':'bottle'}</h3><div class="fgrid">${fields}</div></section>
+      <section><h3>Buying</h3><div class="fgrid">${buying}</div></section>
+      <section><h3>Where it is</h3><div class="fgrid">${where}</div></section>
+      <section><h3>Photos</h3><div class="strip big" id="e-photos"></div><div class="actions">${camBtns('ep')}</div></section>
+      <div class="actions"><button class="btn solid" type="submit">Save changes</button><button type="button" class="btn ghost danger" id="e-del">Delete this ${isWine?'wine':'spirit'}</button></div>
+    </form></div></div>`;
+  const drawPhotos=()=>{ $('#e-photos').innerHTML=photos.length?photos.map((src,i)=>`<span class="ph"><img src="${src}" alt="Photo ${i+1}"><button type="button" class="phx" data-phx="${i}" aria-label="Remove photo ${i+1}">×</button></span>`).join(''):'<span class="note">No photos.</span>';
+    layer.querySelectorAll('[data-phx]').forEach(b=>b.addEventListener('click',()=>{ photos.splice(+b.dataset.phx,1); drawPhotos(); })); };
+  drawPhotos(); bindCam(layer,'ep',src=>{ photos.push(src); drawPhotos(); });
+  const v=k=>{ const e=$('#e-'+k); return e?e.value.trim():''; };
+  const drawWhere=()=>{ if(!isWine) return; const c=v('cellar'), rk=$('#e-rack'), cur=rk.value||loc.rack;
+    const racks=RACKS.filter(r=>r.cellar===c); rk.innerHTML=racks.map(r=>`<option value="${r.id}" ${r.id===cur?'selected':''}>${esc(r.label)}</option>`).join('');
+    const isRack=v('lt')==='rack'&&racks.length; const r=RACKS.find(q=>q.id===rk.value);
+    $('#e-rk').hidden=!isRack; $('#e-row').closest('label').hidden=!isRack||(r&&r.type==='bin'); $('#e-slot').closest('label').hidden=!isRack||(r&&r.type==='bin'); $('#e-box').closest('label').hidden=isRack;
+    if(r){ $('#e-row').max=r.rows; $('#e-slot').max=r.slots; } };
+  drawWhere(); ['cellar','lt','rack'].forEach(k=>$('#e-'+k)&&$('#e-'+k).addEventListener('change',drawWhere));
+  const close=()=>{ layer.innerHTML=''; document.removeEventListener('keydown',kd); };
+  const back=()=>{ close(); (isWine?sheet:spiritSheet)(x.id); };
+  const kd=e=>{ if(e.key==='Escape') back(); }; document.addEventListener('keydown',kd);
+  $('#e-x').addEventListener('click',back); $('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') back(); });
+  $('#e-del').addEventListener('click',e=>{ const b=e.currentTarget; if(!armed){ armed=true; b.textContent=sync.token?'Tap again to delete it on all your devices':'Tap again to delete'; return; }
+    const i=arr.indexOf(x); if(i>=0) arr.splice(i,1); close(); render(); toast(`${isWine?x.name:x.name} deleted`); });
+  $('#ef').addEventListener('submit',e=>{ e.preventDefault(); const num=(k,d)=>{ const n=parseFloat(v(k)); return isFinite(n)?n:d; };
+    const y={...x};
+    if(isWine){ Object.assign(y,{producer:v('producer')||x.producer,name:v('name')||x.name,vintage:parseInt(v('vintage'))||null,colour:v('colour'),grapes:v('grapes')||'Not recorded',region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(0,Math.round(num('qty',x.qty))),from:parseInt(v('from'))||x.from,to:parseInt(v('to'))||x.to});
+      if(y.to<y.from){ const w=$('#e-warn'); w.hidden=false; w.textContent='"Drink by" must be the same year as "Drink from" or later.'; return; }
+      y.cellar=v('cellar');
+      const r=RACKS.find(q=>q.id===v('rack')&&q.cellar===y.cellar);
+      y.loc=v('lt')==='rack'&&r?{type:'rack',rack:r.id,row:r.type==='bin'?1:Math.min(r.rows,Math.max(1,num('row',1)|0)),slot:r.type==='bin'?1:Math.min(r.slots,Math.max(1,num('slot',1)|0))}:{type:'box',box:Math.max(1,num('box',1)|0)};
+    } else Object.assign(y,{cat:v('cat'),house:esc(v('house'))||x.house,name:v('name')||x.name,age:v('age')||'Not stated',abv:num('abv',x.abv),cask:v('cask')||'Not recorded',bottled:parseInt(v('bottled'))||null,region:v('region')||'Not recorded',country:v('country')||'Not recorded',size:v('size'),qty:Math.max(0,Math.round(num('qty',x.qty))),cellar:v('cellar'),shelf:v('shelf')||'Not recorded'});
+    Object.assign(y,{price:Math.max(0,num('price',x.price)),cur:v('cur'),bought:v('bought')||x.bought,supplier:v('supplier')||'Not recorded',web:v('web')?(/^https?:\/\//i.test(v('web'))?v('web'):'https://'+v('web')):'',photos});
+    if(isWine&&y.loc.type==='rack'){ const i=arr.indexOf(x); arr[i]=y; const over=(occupancy()._over||{})[y.id]; arr[i]=x;
+      if(over){ const w=$('#e-warn'); w.hidden=false; w.textContent=`${over} of these bottles would not fit from row ${y.loc.row}, slot ${y.loc.slot}. Choose another spot, another rack, or a box.`; return; } }
+    if(isWine&&y.loc.type==='box'&&!BOXES[y.loc.box]&&!wines.some(w=>w!==x&&w.loc.type==='box'&&w.loc.box===y.loc.box)) BOXES[y.loc.box]='Box '+y.loc.box;
+    if(!isWine&&!y.qty&&!y.open.length){ const i=arr.indexOf(x); arr.splice(i,1); close(); render(); toast(`${y.name} removed: no bottles left`); return; }
+    if(isWine&&!y.qty){ const i=arr.indexOf(x); arr.splice(i,1); close(); render(); toast(`${y.name} removed: no bottles left`); return; }
+    Object.keys(x).forEach(k=>delete x[k]); Object.assign(x,y);
+    close(); render(); (isWine?sheet:spiritSheet)(x.id); toast('Changes saved'); });
 }
 
 function camBtns(k){ return `<label class="btn solid cam" for="${k}-cam"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</label><input id="${k}-cam" class="vh" type="file" accept="image/*" capture="environment"><label class="btn cam" for="${k}-lib">Choose from library</label><input id="${k}-lib" class="vh" type="file" accept="image/*" multiple>`; }
