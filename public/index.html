@@ -254,11 +254,12 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
   .rail{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));border-right:0;border-top:1px solid var(--line);z-index:15}
   .rail .brand,.rail .owner{display:none}
   .nav{flex-direction:row;justify-content:space-around;width:100%;gap:0}
-  .nav button{flex-direction:column;gap:2px;font-size:10px;padding:6px 4px;flex:1;align-items:center}
-  .nav .add{order:2;margin:0;border-radius:14px;flex:0 0 58px}
+  .nav button{flex-direction:column;gap:2px;font-size:10px;padding:6px 4px;flex:1 1 0;min-width:0;align-items:center;justify-content:center;text-align:center;white-space:nowrap}
+  .nav .add{order:2;margin:0 6px;border-radius:14px;flex:0 0 58px}
+  .nav .long{display:none!important}.nav .short{display:inline!important}
   .nav .add span{display:none}
   .nav .add svg{width:24px;height:24px}
-  #nav-cellar{order:0}#nav-drink{order:1}#nav-map{order:3}#nav-guide{order:4}#nav-value{order:5}#nav-settings{display:none!important}#nav-spirits{display:none!important}
+  #nav-cellar{order:0}#nav-drink{order:1}#nav-map{order:3}#nav-value{order:5}#nav-guide{display:none!important}#nav-settings{display:none!important}#nav-spirits{display:none!important}
   main{padding-block:20px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
   .mobile-brand{display:flex!important}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -270,7 +271,11 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 }
 .mobile-brand{display:none;align-items:center;gap:12px}
 .mobile-brand svg{width:44px;height:44px;border-radius:11px}
-.mobile-brand .wm{font-size:18px}
+.mobile-brand .wm{font-size:18px;white-space:nowrap}
+.mobile-brand>div{min-width:0}
+@media (max-width:400px){.mobile-brand{gap:10px}.mobile-brand .wm{font-size:15px;letter-spacing:.14em}.mobile-brand .gear{width:36px;height:36px}}
+.nav .short{display:none}
+.mobile-brand .gear+.gear{margin-left:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .soon{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold-lo);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:6px;font-weight:700}
 .switch[disabled]{opacity:.45;cursor:not-allowed}
@@ -292,7 +297,7 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
       <button id="nav-cellar" data-go="cellar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2h4v5c0 1.5 3 2 3 5v9a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-9c0-3 3-3.5 3-5z"/></svg><span>Cellar</span></button>
       <button id="nav-spirits" data-go="spirits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2h4v3c0 1 3 2 3 6 0 6-2 11-5 11s-5-5-5-11c0-4 3-5 3-6z"/><path d="M8 13h8"/></svg><span>Spirits</span></button>
       <button id="nav-drink" data-go="drink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v7M8 21h8"/></svg><span>Drink now</span></button>
-      <button id="nav-map" data-go="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><rect x="4" y="16" width="16" height="5" rx="1"/></svg><span>Racks &amp; boxes</span></button>
+      <button id="nav-map" data-go="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><rect x="4" y="16" width="16" height="5" rx="1"/></svg><span><span class="long">Racks &amp; boxes</span><span class="short">Racks</span></span></button>
       <button id="nav-guide" data-go="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></svg><span>Guide</span></button>
       <button id="nav-value" data-go="value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Value</span></button>
       <button id="nav-settings" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
@@ -555,7 +560,7 @@ try{ const v=localStorage.getItem('tc-view'); if(v) state.view=v; }catch(e){}
 function go(v){ state.view=v; try{localStorage.setItem('tc-view',v)}catch(e){} render(); window.scrollTo(0,0); }
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 
-const head = (eyebrow,title,lede) => `<div class="mobile-brand"><span data-logo2></span><div><div class="wm">${esc(brand.name).toUpperCase()}</div><div class="sub">${esc(brand.sub)}</div></div><button class="gear" data-go3="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>${!['add','settings'].includes(state.view)?switcher():''}<header><div class="eyebrow">${eyebrow}${!['add','settings'].includes(state.view)?` · ${state.cellar==='all'?'All cellars':cname(state.cellar)}`:''}</div><h1>${title}</h1>${lede?`<p class="lede">${lede}</p>`:''}</header>`;
+const head = (eyebrow,title,lede) => `<div class="mobile-brand"><span data-logo2></span><div><div class="wm">${esc(brand.name).toUpperCase()}</div><div class="sub">${esc(brand.sub)}</div></div><button class="gear" data-go3="guide" aria-label="Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></svg></button><button class="gear" data-go3="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>${!['add','settings'].includes(state.view)?switcher():''}<header><div class="eyebrow">${eyebrow}${!['add','settings'].includes(state.view)?` · ${state.cellar==='all'?'All cellars':cname(state.cellar)}`:''}</div><h1>${title}</h1>${lede?`<p class="lede">${lede}</p>`:''}</header>`;
 
 function totals(){
   const bottles = vis().reduce((a,w)=>a+w.qty,0);
