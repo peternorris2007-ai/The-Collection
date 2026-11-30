@@ -51,9 +51,28 @@ When adding a wine or a spirit, the first photo is sent to `/api/label` in `src/
 
 At the top of **Drink now**, a person types a dish (or taps one such as *Braai* or *Lamb*) and the app suggests up to four bottles from the cellar being shown, with a reason for each.
 
-- On a connected device with a key, the dish and a short list of the bottles (name, style, grapes, region, drinking window, how many are left) go to `/api/pair` in `src/pair.js`, which asks Claude to choose. It uses the same key as label reading, and counts against the same daily allowance on the shared key (`LABEL_DAILY_LIMIT`, 100 a day, shared by labels and pairings). A pairing costs about the same as reading a label.
+- On a connected device with a key, the dish and a short list of the bottles (name, style, grapes, region, drinking window, how many are left) go to `/api/dinner` in `src/pair.js`, which asks Claude to choose. It uses the same key as label reading, and counts against the same daily allowance on the shared key (`LABEL_DAILY_LIMIT`, 100 a day, shared by labels and pairings). A pairing costs about the same as reading a label.
 - Without AI (no connection, no key, or no signal), the dish is matched against the food notes in the wine guide and the readiest bottles of those styles are shown instead.
 - Each bottle's page also shows **Goes well with**, from the wine guide.
+
+## Online back-ups
+
+Every night at 03:00 South African time (01:00 UTC), a Cloudflare cron trigger copies each connected cellar to a separate R2 storage bucket, `the-collection-backups` (code in `src/backup.js`). This keeps working even if every device is lost, and it does not depend on any other server.
+
+- Each back-up holds every wine, spirit, rack, cellar, box and the name, with tasting notes. Photos are copied once each (up to 40 a night per cellar, so a large first batch follows over a few nights).
+- A night with no changes makes no new back-up. The latest 30 back-ups are kept, plus the first of each month for two years.
+- **Settings → Online back-ups** shows the last back-up, has **Back up now**, and lists the back-ups under **Restore an online back-up**. Restoring replaces the cellar on all connected devices; the cellar as it was just before is kept on that device.
+- Back-ups can also be downloaded from the Cloudflare dashboard (**R2 → the-collection-backups**). Each cellar account has its own folder.
+- D1's own Time Travel (point-in-time restore of the whole database) is still there as a second line of defence.
+
+**Setting it up (once):** in the Cloudflare dashboard, open **R2 Object Storage**, turn it on (Cloudflare asks for a card, but up to 10 GB is free), then **Create bucket** named `the-collection-backups`. This must exist before the next deploy, because `wrangler.jsonc` binds it as `BACKUPS`.
+
+## Drink-soon reminders
+
+`GET /api/reminders` (in `src/reminders.js`) returns the wines that are past their best, or whose drinking window ends this year or next, with where each one is, plus a ready-made email (`subject`, `text`, `html`).
+
+- It needs a **reminder key**, made on a connected device under **Settings → Online back-ups → Drink-soon reminders**, and sent as `Authorization: Bearer <key>`. The key belongs to one cellar, can only read this list, and is shown once (only its hash is stored). Making a new key stops the old one.
+- Peter's n8n sends the email: the workflow in the project files (`n8n/drink-soon-reminders.json`) runs on the 1st of each month at 8 AM, calls the endpoint, and emails Paul through Gmail only when `count` is above zero.
 
 ## Overview (at a glance)
 
@@ -73,8 +92,10 @@ Every change merged into `main` goes live automatically.
 | `src/worker.js` | The sync service: accounts, device codes, records and photos |
 | `src/label.js` | AI label reading, called by the sync service |
 | `src/pair.js` | Food pairing ("What's for dinner?"), called by the sync service |
+| `src/backup.js` | Nightly online back-ups to R2, and restoring them |
+| `src/reminders.js` | The drink-soon list and email, for the reminder service |
 | `package.json` | The Anthropic library used by the label reader (Cloudflare installs it when it builds) |
-| `wrangler.jsonc` | Cloudflare settings: the app folder, the sync service and the database |
+| `wrangler.jsonc` | Cloudflare settings: the app folder, the sync service, the database, the back-up bucket and the nightly schedule |
 
 When `index.html` changes in a way that should reach installed devices promptly, raise `VERSION` in `public/sw.js`. Installed apps pick up the new version the next time they are opened online, and show it the time after.
 
