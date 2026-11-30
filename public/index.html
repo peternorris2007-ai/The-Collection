@@ -115,6 +115,7 @@ h3{font-family:var(--serif);font-weight:600;font-size:21px;margin:0;line-height:
 .rowlab{display:grid;gap:5px;font-size:10px;color:var(--mute);margin-top:6px;text-align:center}
 .movebar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--teal-2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px;color:var(--mist)}
 .movebar.on{border-color:var(--gold);color:var(--cream);position:sticky;top:8px;z-index:5}
+.movebar .mvbtns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
 .slot.picked{outline:3px solid var(--gold-hi);outline-offset:2px;transform:scale(.88)}
 .movebar.on ~ .racks .slot:not(.full), .slot[data-mv]:not(.full){cursor:pointer}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mist)}
@@ -788,7 +789,7 @@ function moveTap(rid,row,slot){ const r=RACKS.find(x=>x.id===rid); const occ=occ
   if(!moving.pick){ if(!here.length) return; const w=here[here.length-1]; moving.pick={id:w.id,rack:rid,row,slot}; render(); return; }
   const p=moving.pick; if(p.rack===rid&&p.row===row&&p.slot===slot){ moving.pick=null; render(); return; }
   const w=wines.find(x=>x.id===p.id); if(!w){ moving.pick=null; render(); return; }
-  if(rid!==p.rack){ toast('Bottles move within one rack here. To move a wine to another rack, open it and use Edit details.'); return; }
+  if(rid!==p.rack){ moveAcross(w,p,r,row,slot,occ,here); return; }
   const ws=spotsOf(w,occ); const i=ws.findIndex(s=>s[0]===p.row&&s[1]===p.slot); if(i<0){ moving.pick=null; render(); return; }
   const keep=x=>{ const l=JSON.parse(JSON.stringify(x.loc)); return ()=>{ x.loc=l; }; };
   const undoAll=fs=>()=>keepScroll(()=>{ fs.forEach(f=>f()); moving.pick=null; render(); });
@@ -797,6 +798,27 @@ function moveTap(rid,row,slot){ const r=RACKS.find(x=>x.id===rid); const occ=occ
   const u=undoAll([keep(w),keep(o)]);
   const os=spotsOf(o,occ); const j=os.findIndex(s=>s[0]===row&&s[1]===slot); ws[i]=[row,slot]; if(j>=0) os[j]=[p.row,p.slot];
   pinSpots(w,ws); pinSpots(o,os); moving.pick=null; render(); toastUndo(`Swapped row ${p.row}, slot ${p.slot} with row ${row}, slot ${slot}`,u); }
+// Moving a bottle to another rack, even in the other cellar. A wine lives in one rack, so when only some of its bottles move,
+// the moved ones become their own entry there (a copy with the same details and notes, linked by "twin"), or join the copy already there.
+const rackName = r => r.label.split(' · ')[0];
+function moveAcross(w,p,r,row,slot,occ,here){
+  const from=RACKS.find(x=>x.id===p.rack); const ws=spotsOf(w,occ); const i=ws.findIndex(s=>s[0]===p.row&&s[1]===p.slot); if(!from||i<0){ moving.pick=null; render(); return; }
+  const o=here.length>=dep(r)?here[here.length-1]:null;
+  if(o&&(o===w||(o.twin&&o.twin===w.twin))){ moving.pick=null; render(); toast('That is the same wine, so nothing changed.'); return; }
+  const snap=new Map(); const save=x=>{ if(x&&!snap.has(x.id)) snap.set(x.id,JSON.stringify(x)); }; const had=new Set(wines.map(x=>x.id));
+  const os=o?spotsOf(o,occ):null; const j=o?os.findIndex(s=>s[0]===row&&s[1]===slot):-1;
+  // Take the bottle of x at xs[idx] out of its rack and put it in rack `to` at `spot`
+  const take=(x,xs,idx,to,spot)=>{ save(x);
+    if(x.qty<=1){ x.loc={type:'rack',rack:to.id,row:spot[0],slot:spot[1],spots:[spot]}; x.cellar=to.cellar; return; }
+    xs.splice(idx,1); x.qty--; pinSpots(x,xs);
+    const sib=x.twin&&wines.find(y=>y!==x&&y.twin===x.twin&&y.qty>0&&y.loc.type==='rack'&&y.loc.rack===to.id);
+    if(sib){ save(sib); const ss=spotsOf(sib,occ); ss.push(spot); sib.qty++; pinSpots(sib,ss); return; }
+    x.twin=x.twin||x.id; const c=JSON.parse(JSON.stringify(x)); delete c.finished; c.id=newId(); c.qty=1; c.cellar=to.cellar; c.loc={type:'rack',rack:to.id,row:spot[0],slot:spot[1],spots:[spot]}; wines.push(c); };
+  take(w,ws,i,r,[row,slot]); if(o&&j>=0) take(o,os,j,from,[p.row,p.slot]);
+  const undo=()=>keepScroll(()=>{ wines=wines.filter(x=>had.has(x.id)); snap.forEach((js,id)=>{ const k=wines.findIndex(x=>x.id===id); if(k>=0) wines[k]=JSON.parse(js); }); moving.pick=null; render(); });
+  moving.pick=null; render();
+  const other=r.cellar!==from.cellar&&multi()?` in ${cname(r.cellar)}`:'';
+  toastUndo(o?`Swapped with ${o.producer} ${o.name}. It went to ${rackName(from)}, row ${p.row}, slot ${p.slot}.`:`Moved to ${rackName(r)}${other}, row ${row}, slot ${slot}`,undo); }
 function map(){
   const fill=occupancy();
   if(moving.pick && !wines.some(w=>w.id===moving.pick.id)) moving.pick=null;
@@ -817,7 +839,8 @@ function map(){
   const boxes = boxIds.map(id=>{ const inside=wines.filter(w=>w.qty>0&&w.loc.type==='box'&&w.loc.box===id); const n=inside.reduce((a,w)=>a+w.qty,0);
     return `<div class="box"><div class="top"><span class="boxno">Box ${id}</span><span class="sm" style="color:var(--mist);font-size:12px">${n} bottles</span></div><div class="note">${showAll()?esc(cname(inside[0].cellar))+' · ':''}${esc(BOXES[id]||'')}</div><ul>${inside.map(w=>`<li><span>${esc(w.producer)} ${esc(w.name)} ${w.vintage||'NV'}</span><span>×${w.qty}</span></li>`).join('')}</ul><div class="actions"><button class="btn" data-unpack="${id}">Unpack into racks</button></div></div>`; }).join('');
   const pw=moving.pick&&wines.find(w=>w.id===moving.pick.id);
-  const bar=`<div class="movebar${moving.on?' on':''}">${moving.on?`<span>${pw?`Picked up <b>${esc(pw.producer)} ${esc(pw.name)}</b> from row ${moving.pick.row}, slot ${moving.pick.slot}. Now tap the slot it should go to.`:'Tap a bottle to pick it up, then tap the empty slot where it should go. Tap another bottle to swap the two.'}</span><button class="btn solid" data-mvdone>Done</button>`:`<span>Bottles in the wrong place?</span><button class="btn" data-mvon>Move bottles</button>`}</div>`;
+  const pr=moving.pick&&RACKS.find(r=>r.id===moving.pick.rack); const pickRack=pr?rackName(pr)+(showAll()||(multi()&&pr.cellar!==state.cellar)?` (${cname(pr.cellar)})`:''):'';
+  const bar=`<div class="movebar${moving.on?' on':''}">${moving.on?`<span>${pw?`Picked up <b>${esc(pw.producer)} ${esc(pw.name)}</b> from ${esc(pickRack)}, row ${moving.pick.row}, slot ${moving.pick.slot}. Now tap the slot it should go to, in this rack or any other.`:`Tap a bottle to pick it up, then tap the empty slot where it should go, in the same rack or another one. Tap another bottle to swap the two.`}</span><span class="mvbtns">${pw?'<button class="btn" data-mvcancel>Put it back</button>':''}${multi()&&state.cellar!=='all'?'<button class="btn" data-mvall>Show all cellars</button>':''}<button class="btn solid" data-mvdone>Done</button></span>`:`<span>Bottles in the wrong place?</span><button class="btn" data-mvon>Move bottles</button>`}</div>`;
   return `${head('Racks & boxes','Where everything is','Tap a bottle in a rack to open it. When the racks are full, wine goes into numbered boxes, and you can unpack a box into empty rack slots later.')}
   ${bar}
   ${moving.on?'':tidyPanel()}
@@ -1408,6 +1431,8 @@ function render(keepSheet){
   $('#main').querySelectorAll('[data-unpack]').forEach(b=>b.addEventListener('click',()=>unpack(+b.dataset.unpack)));
   $('#main').querySelectorAll('[data-mv]').forEach(b=>b.addEventListener('click',()=>{ const [rid,row,slot]=b.dataset.mv.split('|'); keepScroll(()=>moveTap(rid,+row,+slot)); }));
   $('#main').querySelectorAll('[data-mvon]').forEach(b=>b.addEventListener('click',()=>{ moving={on:true,pick:null}; render(); }));
+  $('#main').querySelectorAll('[data-mvcancel]').forEach(b=>b.addEventListener('click',()=>keepScroll(()=>{ moving.pick=null; render(); })));
+  $('#main').querySelectorAll('[data-mvall]').forEach(b=>b.addEventListener('click',()=>{ state.cellar='all'; try{localStorage.setItem('tc-cellar','all')}catch(e){} render(); }));
   $('#main').querySelectorAll('[data-mvdone]').forEach(b=>b.addEventListener('click',()=>{ moving={on:false,pick:null}; render(); toast('Bottle positions saved'); }));
   $('#main').querySelectorAll('[data-rack]').forEach(b=>b.addEventListener('click',()=>rackEditor(b.dataset.rack)));
   $('#main').querySelectorAll('[data-newrack]').forEach(b=>b.addEventListener('click',()=>rackEditor(null,b.dataset.newrack)));
