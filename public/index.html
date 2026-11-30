@@ -711,7 +711,7 @@ async function askDinner(text){ const dish=String(text||'').trim().slice(0,200);
   const bottles=[...ws.map(w=>({ref:'w:'+w.id,kind:'wine',style:w.colour,producer:unesc(w.producer),name:unesc(w.name),vintage:w.vintage,grapes:w.grapes,region:w.region,country:w.country,from:w.from,to:w.to,qty:w.qty,cellar:multi()?cname(w.cellar):''})),
     ...ss.map(x=>({ref:'s:'+x.id,kind:'spirit',style:x.cat,producer:unesc(x.house),name:unesc(x.name)+(x.age&&x.age!=='Not stated'?' '+x.age:''),region:x.region,country:x.country,qty:spBottles(x),cellar:multi()?cname(x.cellar):''}))];
   dinner.busy=true; dinnerShow();
-  try{ const j=await api('/api/pair',{method:'POST',body:{dish,bottles}}); dinner.busy=false;
+  try{ const j=await api('/api/dinner',{method:'POST',body:{dish,bottles}}); dinner.busy=false;
     const find=ref=>{ const [k,id]=ref.split(':'); return (k==='s'?spirits:wines).find(x=>String(x.id)===id); };
     dinner.res=j.is_food===false?{notFood:true}:{dish,ai:true,tip:j.tip,missing:j.missing,picks:(j.picks||[]).map(p=>({w:find(p.ref),why:p.why})).filter(p=>p.w)};
   }catch(e){ dinner.busy=false; if(e.message==='disconnected'){ dinner.res=local(); } else { const r=local(); r.err=e.message; dinner.res=r; } }
@@ -919,6 +919,7 @@ function settings(){
   return `${head('Settings','Settings','')}
   ${syncPanel()}
   ${dataPanel()}
+  ${safePanel()}
   ${aiPanel()}
   <section class="panel"><h3>Name &amp; logo</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist)">Make the app your own. The name and the line under it appear on every screen, and the letter on the bottle label follows the name unless you choose another.</p>
   <div class="namegrid"><div class="fgrid" style="align-content:start">
@@ -1094,7 +1095,7 @@ function bindBrand(){ const n=$('#b-name'); if(!n) return; let letterTouched=bra
   $('#b-save').addEventListener('click',()=>{ brand={name:n.value.trim()||'The Collection',sub:$('#b-sub').value.trim(),letter:($('#b-letter').value.trim()||autoLetter(n.value)).toUpperCase()}; try{localStorage.setItem('tc-brand',JSON.stringify(brand))}catch(e){} applyBrand(); render(); toast('Name saved'); });
   $('#b-reset').addEventListener('click',()=>{ n.value='The Collection'; $('#b-sub').value="Paul's private wine cellar"; $('#b-letter').value='C'; letterTouched=false; prev(); });
   prev(); }
-function bindSettings(){ bindBrand(); bindData(); bindSync(); bindAi(); aiCheck(); }
+function bindSettings(){ bindBrand(); bindData(); bindSync(); bindAi(); aiCheck(); bindSafe(); }
 function showStep(n){ draft.step=n; document.querySelectorAll('.pane').forEach(p=>p.hidden=+p.dataset.pane!==n); document.querySelectorAll('.stepper li').forEach(li=>{ const s=+li.dataset.s; if(s===n) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); li.classList.toggle('done',s<n); }); if(n===3){ const e=$('#f-region'); e&&e.dispatchEvent(new Event('input')); } window.scrollTo({top:0,behavior:'smooth'}); }
 let aiBusy=false;
 const WINE_FIELDS=d=>[['producer',d.producer],['name',d.name],['vintage',d.vintage],['grapes',d.grapes],['region',d.region],['country',d.country],['size',d.size],['from',d.drink_from],['to',d.drink_by],['web',d.website]];
@@ -1435,6 +1436,64 @@ function bindData(){ const b=$('#d-backup'); if(!b) return; let armed=false;
     r.readAsText(f); });
   const fr=$('#d-fresh'); fr.addEventListener('click',async()=>{ if(!armed){ armed=true; fr.textContent=meta.example?'Tap again to clear the example bottles':sync.token?'Tap again to delete every bottle on all your devices':'Tap again to delete every bottle'; $('#d-msg').textContent=meta.example?'Next you choose how many cellars you have. The racks and the name stay, so you can change them to match yours.':'This cannot be undone unless you have a backup.'; return; }
     const wasExample=meta.example; wines=[]; spirits=[]; Object.keys(BOXES).forEach(k=>delete BOXES[k]); meta.example=false; await saveNow(); render(); if(wasExample) cellarSetup(); else toast('Ready for your own bottles'); });
+}
+// ---- Online back-ups and drink-soon reminders ----
+// Every night the server copies a connected cellar to separate storage (src/backup.js). Here a person
+// sees those back-ups, makes one now, or restores one. The reminder key lets Peter's n8n read the
+// list of wines to drink soon (src/reminders.js) and email it.
+let safe={loaded:false, enabled:false, backups:[], waiting:0, key:{has:false,hint:'',created:null}, newKey:null, err:''};
+const fmtDay=t=>new Date(t).toLocaleString('en-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function safePanel(){
+  if(!sync.token) return `<section class="panel" id="safe-panel"><h3>Online back-ups &amp; reminders</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Connect this device under <b>Sync between devices</b> above, and the cellar is backed up online every night, photos included. You can then also get an email when bottles should be drunk soon.</p></section>`;
+  const b=safe.backups, last=b[0];
+  const st=!safe.loaded?'Checking…':safe.err?`<span class="danger-note">${esc(safe.err)}</span>`:!safe.enabled?'Online back-ups are not switched on for this cellar&#39;s server yet.'
+    :last?`<b style="color:var(--cream)">Last back-up ${fmtDay(last.made||last.date)}</b>, with ${plural(last.bottles,'bottle','bottles')}. ${plural(b.length,'back-up is','back-ups are')} kept.${safe.waiting?` ${plural(safe.waiting,'photo is','photos are')} still being copied and will follow over the next nights.`:''}`
+    :'No back-up yet. The first one is made tonight, or tap Back up now.';
+  const k=safe.key;
+  return `<section class="panel" id="safe-panel"><h3>Online back-ups</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Every night your cellar, notes and photos are copied to separate, safe storage. The last 30 back-ups are kept, plus one from each month for two years. If something goes wrong, restore one here and every connected device follows.</p>
+    <p class="note" id="bk-msg" aria-live="polite" style="margin:0">${st}</p>
+    ${safe.enabled?`<div class="datarow" style="margin-top:0"><button type="button" class="btn solid" id="bk-now">Back up now</button></div>
+    ${b.length?`<details id="bk-list"><summary class="note" style="cursor:pointer">Restore an online back-up</summary><p class="note" style="margin:8px 0">Restoring replaces the cellar on all your devices with the one from that day. Make a back-up first if you might want today&#39;s back.</p><div style="display:flex;flex-direction:column;gap:8px">${b.map(x=>`<div class="rk"><div style="min-width:0"><div class="rkn">${new Date(x.date+'T12:00:00Z').toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</div><div class="note">${plural(x.bottles,'bottle','bottles')} · ${plural(x.wines,'wine','wines')}${x.spirits?`, ${plural(x.spirits,'spirit','spirits')}`:''}</div></div><button type="button" class="btn ghost" data-bkrestore="${esc(x.date)}">Restore</button></div>`).join('')}</div></details>`:''}`:''}
+    <div style="border-top:1px solid var(--line);padding-top:14px"><h3 style="font-size:20px">Drink-soon reminders</h3><p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">An email listing the wines past their best, or whose drinking window ends this year or next, with where each one is. It is sent by a reminder service that reads this list with a reminder key. The key can only read that list, nothing else.</p>
+    ${safe.newKey?`<div class="pair"><div class="kind">Your reminder key</div><code id="rk-key" style="word-break:break-all;color:var(--gold-hi);font-size:14px">${esc(safe.newKey)}</code><div class="note">Copy it into the reminder service now. It is shown only this once.</div><div class="datarow" style="margin-top:4px"><button type="button" class="btn" id="rk-copy">Copy key</button></div></div>`
+      :k.has?`<div class="keyok" role="status"><span aria-hidden="true">✓</span><div><b>Reminders are set up</b>, key ending ••${esc(k.hint)}${k.created?`<div class="note">Made ${new Date(k.created).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})}</div>`:''}</div></div>`:''}
+    <div class="datarow"><button type="button" class="btn${k.has?'':' solid'}" id="rk-make">${k.has?'Make a new key':'Make a reminder key'}</button>${k.has?'<button type="button" class="btn ghost danger" id="rk-del">Stop reminders</button>':''}</div>
+    <p class="note" id="rk-msg" aria-live="polite" style="margin:8px 0 0">${k.has&&!safe.newKey?'A new key stops the old one working.':''}</p></div></section>`;
+}
+async function safeLoad(){ if(!sync.token) return;
+  try{ const [b,k]=await Promise.all([api('/api/backups'),api('/api/reminders/key')]); safe.enabled=!!b.enabled; safe.backups=b.backups||[]; safe.waiting=b.photosWaiting||0; safe.key=k; safe.err=''; }
+  catch(e){ safe.err=e.message==='Not found'?'This cellar&#39;s server does not offer online back-ups yet.':e.message; }
+  safe.loaded=true; safeRedraw(); }
+function safeRedraw(){ const el=$('#safe-panel'); if(state.view==='settings'&&el){ const open=$('#bk-list')&&$('#bk-list').open; el.outerHTML=safePanel(); if(open&&$('#bk-list')) $('#bk-list').open=true; bindSafe(true); } }
+function bindSafe(quiet){ if(!quiet) safeLoad(); const now=$('#bk-now');
+  if(now) now.addEventListener('click',async()=>{ now.disabled=true; $('#bk-msg').textContent='Backing up…'; await syncNow();
+    try{ await api('/api/backups',{method:'POST'}); safe.newKey=null; await safeLoad(); toast('Backed up online'); }catch(e){ now.disabled=false; $('#bk-msg').innerHTML=`<span class="danger-note">${esc(e.message)}</span>`; } });
+  document.querySelectorAll('[data-bkrestore]').forEach(btn=>btn.addEventListener('click',async()=>{
+    if(!btn.dataset.armed){ document.querySelectorAll('[data-bkrestore]').forEach(o=>{ delete o.dataset.armed; o.textContent='Restore'; }); btn.dataset.armed=1; btn.textContent='Tap again to restore'; return; }
+    btn.disabled=true; btn.textContent='Restoring…';
+    try{ const n=await restoreOnline(btn.dataset.bkrestore); toast(`Back-up restored: ${plural(n,'bottle','bottles')}`); }
+    catch(e){ btn.disabled=false; delete btn.dataset.armed; btn.textContent='Restore'; $('#bk-msg').innerHTML=`<span class="danger-note">Nothing was changed: ${esc(e.message)}</span>`; } }));
+  const mk=$('#rk-make'); if(mk) mk.addEventListener('click',async()=>{
+    if(safe.key.has&&!mk.dataset.armed){ mk.dataset.armed=1; mk.textContent='Tap again for a new key'; return; }
+    try{ const j=await api('/api/reminders/key',{method:'POST'}); safe.key=j; safe.newKey=j.key; safeRedraw(); }catch(e){ $('#rk-msg').innerHTML=`<span class="danger-note">${esc(e.message)}</span>`; } });
+  const cp=$('#rk-copy'); if(cp) cp.addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(safe.newKey); toast('Key copied'); }catch(e){ const r=document.createRange(); r.selectNodeContents($('#rk-key')); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('Key selected: copy it'); } });
+  const del=$('#rk-del'); if(del) del.addEventListener('click',async()=>{ if(!del.dataset.armed){ del.dataset.armed=1; del.textContent='Tap again to stop'; return; }
+    try{ safe.key=await api('/api/reminders/key',{method:'DELETE'}); safe.newKey=null; safeRedraw(); toast('Reminders stopped'); }catch(e){ $('#rk-msg').innerHTML=`<span class="danger-note">${esc(e.message)}</span>`; } });
+}
+// Rebuild the cellar from an online back-up, fetching any photos this device does not have
+async function restoreOnline(date){
+  const d=await api('/api/backups/'+date); if(!d||d.app!=='the-collection'||!Array.isArray(d.docs)) throw new Error('that back-up could not be read.');
+  const need=new Set(); d.docs.forEach(x=>refsIn(x.data).forEach(h=>{ if(!photoData.has(h)) need.add(h); }));
+  for(const h of need){ try{ const t=await api('/api/photos/'+h); if(typeof t==='string'&&t.startsWith('data:image/')){ photoData.set(h,t); photoHash.set(t,h); } }catch(e){} }
+  const of=k=>d.docs.filter(x=>x.kind===k).map(x=>fromRefs(x.data));
+  const byOrder=(arr,local)=>{ const pos=new Map(local.map((x,i)=>[String(x.id),i])); return arr.sort((a,b)=>(pos.has(String(a.id))?pos.get(String(a.id)):1e9)-(pos.has(String(b.id))?pos.get(String(b.id)):1e9)||String(a.id).localeCompare(String(b.id),undefined,{numeric:true})); };
+  const boxes={}; d.docs.filter(x=>x.kind==='box').forEach(x=>boxes[x.id]=x.data&&x.data.label);
+  const br=(d.docs.find(x=>x.kind==='brand')||{}).data;
+  const snap={app:'the-collection',v:1,savedAt:d.made,example:false,wines:byOrder(of('wine'),wines),spirits:byOrder(of('spirit'),spirits),racks:byOrder(of('rack'),RACKS),cellars:byOrder(of('cellar'),CELLARS),boxes,brand:br&&br.name?br:brand};
+  if(!snap.cellars.length) throw new Error('that back-up has no cellars in it.');
+  await saveNow(); try{ await dbPut('before-restore',snapshot()); }catch(e){}
+  applySnapshot(snap); meta.example=false; await saveNow(); render(); syncSoon(300);
+  return snap.wines.reduce((a,w)=>a+(+w.qty||0),0)+snap.spirits.reduce((a,x)=>a+(+x.qty||0),0);
 }
 // ---- Keeping devices in step ----
 // Each record (a wine, spirit, rack, cellar, box, the name) is sent to the sync service when it changes.

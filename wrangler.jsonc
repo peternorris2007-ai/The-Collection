@@ -1,6 +1,8 @@
 // Cloudflare settings. The app in public/ is served as static files; requests to /api/
 // go to the sync service in src/worker.js, which stores data in the D1 database below.
 // Free plan throughout. The invite code is a secret set in the dashboard (INVITE_CODE).
+// Every night at 01:00 UTC (03:00 in South Africa) the cron trigger copies each cellar to the R2
+// bucket below (src/backup.js). Create the bucket in the dashboard before deploying this.
 {
   "name": "the-collection",
   "main": "src/worker.js",
@@ -17,5 +19,14 @@
       "database_name": "the-collection",
       "database_id": "16063e8b-ed56-4f20-ac14-990ef465f5c9"
     }
-  ]
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BACKUPS",
+      "bucket_name": "the-collection-backups"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 1 * * *"]
+  }
 }
