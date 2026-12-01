@@ -1690,7 +1690,15 @@ async function boot(){
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   render(); syncNote(); syncSoon(200); aiCheck();
 }
-if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+  // When a new version of the app arrives, switch to it straight away, unless the person is in the middle of typing
+  const hadSW=!!navigator.serviceWorker.controller; let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadSW||reloading) return; reloading=true;
+    const busy=()=>state.view==='add'||$('#layer').innerHTML||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    const go=async()=>{ if(busy()){ setTimeout(go,3000); return; } await saveNow(); location.reload(); };
+    go(); });
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') r.update().catch(()=>{}); }); }).catch(()=>{}));
+}
 boot();
 })();
 </script>
