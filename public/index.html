@@ -104,6 +104,11 @@ h3{font-family:var(--serif);font-weight:600;font-size:21px;margin:0;line-height:
 .rack header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
 .rack header span{font-size:12px;color:var(--mist);font-variant-numeric:tabular-nums}
 .slots{display:grid;gap:5px}
+.slotscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -8px;padding:4px 8px 6px}
+.slots.big{gap:4px;min-width:min-content}
+.slots.big .slot{min-width:40px}
+.rn.r{position:sticky;left:-8px;z-index:1;background:var(--teal-2);border-radius:6px}
+.rn{display:grid;place-items:center;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;min-height:18px}
 .slot{aspect-ratio:1;max-width:100%;border-radius:50%;border:1px solid var(--line);background:var(--teal-0);padding:0;position:relative}
 .slot.full{border:0}
 .slot.full:hover{outline:2px solid var(--gold-hi)}
@@ -258,6 +263,9 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .tn .h{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--mist)}
 .tn .s{color:var(--gold-hi);font-weight:700}
 .tn p{margin:0;font-family:var(--serif);font-size:18px;font-style:italic;line-height:1.35}
+.toast.undo{display:flex;align-items:center;gap:14px;padding:6px 6px 6px 18px;max-width:calc(100vw - 32px);width:max-content}
+.toast.undo button{background:var(--teal-1);color:var(--gold-hi);border:0;border-radius:999px;font:inherit;font-weight:700;padding:10px 16px;min-height:40px;cursor:pointer;flex:none}
+.which{background:var(--teal-2);border:1px solid var(--gold);border-radius:14px;padding:14px 16px}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:var(--teal-1);font-weight:700;padding:10px 18px;border-radius:999px;z-index:40;font-size:14px}
 /* phone */
 @media (max-width:860px){
@@ -580,7 +588,7 @@ const zar = w => Math.round(w.price*RATES[w.cur]);
 const R = n => 'R' + Math.round(n).toLocaleString('en-ZA').replace(/,/g,' ');
 const fmtCur = (n,c)=> ({ZAR:'R',EUR:'€',GBP:'£',USD:'$'}[c]) + Number(n).toLocaleString('en-ZA');
 const status = w => YEAR < w.from ? {k:'wait',t:'Ready '+w.from} : YEAR > w.to ? {k:'late',t:'Past its best'} : (w.to-YEAR<=1 ? {k:'late',t:'Drink by '+w.to} : {k:'ready',t:'Ready to drink'});
-const where = w => w.loc.type==='rack' ? `Rack ${w.loc.rack} · row ${w.loc.row} · slot ${w.loc.slot}` : `Box ${w.loc.box}${BOXES[w.loc.box]?' · '+BOXES[w.loc.box]:''}`;
+const where = w => !(w.qty>0) ? `Finished${w.finished?' on '+niceDate(w.finished):''}` : w.loc.type==='rack' ? `Rack ${w.loc.rack} · row ${w.loc.row} · slot ${w.loc.slot}` : `Box ${w.loc.box}${BOXES[w.loc.box]?' · '+BOXES[w.loc.box]:''}`;
 let _bid=0;
 const SHAPES={
   bordeaux:'M51,10 H69 V96 C69,113 91,117 91,136 V316 Q91,325 82,325 H38 Q29,325 29,316 V136 C29,117 51,113 51,96 Z',
@@ -626,7 +634,12 @@ function bottleArt(w){
 
 let state = {view:'cellar', q:'', filter:'All', cellar:'all'};
 try{ const c=localStorage.getItem('tc-cellar'); if(c) state.cellar=c; }catch(e){}
-const vis = () => state.cellar==='all' ? wines : wines.filter(w=>w.cellar===state.cellar);
+// A wine whose last bottle was drunk stays in the book with qty 0 (and a finished date), so its notes and photos are kept.
+const inShown = w => state.cellar==='all' || w.cellar===state.cellar;
+const vis = () => wines.filter(w=>w.qty>0 && inShown(w));
+const finishedVis = () => wines.filter(w=>!(w.qty>0) && inShown(w)).sort((a,b)=>String(b.finished||'').localeCompare(String(a.finished||'')));
+const today = () => new Date().toISOString().slice(0,10);
+const niceDate = d => { try{ return new Date(d+'T12:00:00').toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return d; } };
 const cname = id => (CELLARS.find(c=>c.id===id)||{}).name||'';
 const visRacks = () => state.cellar==='all' ? RACKS : RACKS.filter(r=>r.cellar===state.cellar);
 // One cellar or several. With only one, the cellar filters, the combined view and the cellar choice on forms are hidden.
@@ -653,11 +666,13 @@ function totals(){
 
 function cellar(){
   const t = totals();
-  const filters = ['All','Red','White','Sparkling','Rosé','Dessert & fortified','Ready to drink'];
+  const done = finishedVis();
+  const filters = ['All','Red','White','Sparkling','Rosé','Dessert & fortified','Ready to drink',...(done.length?['Finished']:[])];
+  if(state.filter==='Finished' && !done.length) state.filter='All';
   const q = state.q.toLowerCase();
-  const list = vis().filter(w=>{
+  const list = (state.filter==='Finished'?done:vis()).filter(w=>{
     if(state.filter==='Ready to drink' && status(w).k==='wait') return false;
-    if(!['All','Ready to drink'].includes(state.filter) && w.colour!==state.filter) return false;
+    if(!['All','Ready to drink','Finished'].includes(state.filter) && w.colour!==state.filter) return false;
     return !q || [w.producer,w.name,w.region,w.country,w.grapes,w.vintage].join(' ').toLowerCase().includes(q);
   });
   return `${head('The cellar', 'Every bottle, in one book', '')}
@@ -670,9 +685,10 @@ function cellar(){
   </div>
   <div class="toolbar"><input id="q" class="search" type="search" placeholder="Search producer, grape, region or vintage" value="${esc(state.q)}" aria-label="Search the cellar"></div>
   <div class="chips" role="group" aria-label="Filter">${filters.map(f=>`<button class="chip" data-f="${f}" aria-pressed="${state.filter===f}">${f==='Sparkling'?'Champagne &amp; bubbles':f}</button>`).join('')}</div>
+  ${state.filter==='Finished'?`<p class="note" style="margin:0">Wines you have drunk the last bottle of. Their tasting notes and photos are kept here. If you buy more, open the wine and use Edit details to change how many bottles you have.</p>`:''}
   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">No bottles match. Try another search or filter.</div>`}`;
 }
-function card(w){ const s=status(w); return `<button class="card" data-open="${w.id}"><div class="pic">${bottleArt(w)}<span class="qty">×${w.qty}</span></div><div class="meta"><span class="prod">${esc(w.producer)}</span><span class="name">${esc(w.name)} ${w.vintage||'NV'}</span><span class="sm">${esc(w.region)}, ${esc(w.country)}</span>${showAll()?`<span class="sm" style="color:var(--mute)">${esc(cname(w.cellar))}</span>`:''}<span class="pill p-${s.k}">${s.t}</span></div></button>`; }
+function card(w){ const s=w.qty>0?status(w):{k:'wait',t:'Finished'+(w.finished?' '+niceDate(w.finished):'')}; return `<button class="card" data-open="${w.id}"><div class="pic">${bottleArt(w)}<span class="qty">${w.qty>0?'×'+w.qty:'Finished'}</span></div><div class="meta"><span class="prod">${esc(w.producer)}</span><span class="name">${esc(w.name)} ${w.vintage||'NV'}</span><span class="sm">${esc(w.region)}, ${esc(w.country)}</span>${showAll()?`<span class="sm" style="color:var(--mute)">${esc(cname(w.cellar))}</span>`:''}<span class="pill p-${s.k}">${s.t}</span></div></button>`; }
 
 // ---- What's for dinner? ----
 // With AI (a connected device and a key): Claude picks from the bottles in the cellar shown.
@@ -763,6 +779,8 @@ function moveWine(id){ const w=wines.find(x=>x.id===id); const sp=suggestSpot(w,
 
 // Move mode on the racks page: tap a bottle to pick it up, then tap an empty slot (or another bottle to swap)
 let moving={on:false,pick:null};
+// Redraw without losing how far each wide rack was swiped sideways
+function keepScroll(fn){ const sl=[...document.querySelectorAll('.slotscroll')].map(e=>e.scrollLeft); fn(); document.querySelectorAll('.slotscroll').forEach((e,i)=>{ if(sl[i]) e.scrollLeft=sl[i]; }); }
 function spotsOf(w,occ){ const out=[]; const r=RACKS.find(x=>x.id===w.loc.rack); if(!r) return out;
   for(let row=1;row<=r.rows;row++) for(let s=1;s<=r.slots;s++) (occ[`${r.id}-${row}-${s}`]||[]).forEach(x=>{ if(x===w) out.push([row,s]); }); return out; }
 function pinSpots(w,spots){ spots.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); w.loc.spots=spots; const first=spots[0]; if(first){ w.loc.row=first[0]; w.loc.slot=first[1]; } }
@@ -772,10 +790,13 @@ function moveTap(rid,row,slot){ const r=RACKS.find(x=>x.id===rid); const occ=occ
   const w=wines.find(x=>x.id===p.id); if(!w){ moving.pick=null; render(); return; }
   if(rid!==p.rack){ toast('Bottles move within one rack here. To move a wine to another rack, open it and use Edit details.'); return; }
   const ws=spotsOf(w,occ); const i=ws.findIndex(s=>s[0]===p.row&&s[1]===p.slot); if(i<0){ moving.pick=null; render(); return; }
-  if(here.length<dep(r)){ ws[i]=[row,slot]; pinSpots(w,ws); moving.pick=null; render(); toast(`Moved to row ${row}, slot ${slot}`); return; }
+  const keep=x=>{ const l=JSON.parse(JSON.stringify(x.loc)); return ()=>{ x.loc=l; }; };
+  const undoAll=fs=>()=>keepScroll(()=>{ fs.forEach(f=>f()); moving.pick=null; render(); });
+  if(here.length<dep(r)){ const u=undoAll([keep(w)]); ws[i]=[row,slot]; pinSpots(w,ws); moving.pick=null; render(); toastUndo(`Moved to row ${row}, slot ${slot}`,u); return; }
   const o=here[here.length-1]; if(o===w){ moving.pick=null; render(); return; }
+  const u=undoAll([keep(w),keep(o)]);
   const os=spotsOf(o,occ); const j=os.findIndex(s=>s[0]===row&&s[1]===slot); ws[i]=[row,slot]; if(j>=0) os[j]=[p.row,p.slot];
-  pinSpots(w,ws); pinSpots(o,os); moving.pick=null; render(); toast(`Swapped: row ${p.row}, slot ${p.slot} and row ${row}, slot ${slot}`); }
+  pinSpots(w,ws); pinSpots(o,os); moving.pick=null; render(); toastUndo(`Swapped row ${p.row}, slot ${p.slot} with row ${row}, slot ${slot}`,u); }
 function map(){
   const fill=occupancy();
   if(moving.pick && !wines.some(w=>w.id===moving.pick.id)) moving.pick=null;
@@ -783,14 +804,17 @@ function map(){
     if(r.type==='bin'){ const inside={}; for(let s2=1;s2<=r.slots;s2++){ (fill[`${r.id}-1-${s2}`]||[]).forEach(w=>{ used++; inside[w.id]=(inside[w.id]||0)+1; }); }
       const ws=Object.keys(inside).map(id=>wines.find(w=>w.id===+id));
       return `<section class="rack bin"><header><h3>${esc(r.label)}</h3><span>${used} of ${r.capacity} bottles <button class="linkbtn" data-rack="${r.id}">Edit</button></span></header><div class="binbar">${ws.map(w=>`<i style="flex:${inside[w.id]};background:${RAW[w.colour]}"></i>`).join('')}<i style="flex:${Math.max(0,r.capacity-used)}"></i></div><ul class="binlist">${ws.map(w=>`<li><button class="linkbtn" data-open="${w.id}">${esc(w.producer)} ${esc(w.name)} ${w.vintage||'NV'}</button><span>×${inside[w.id]}</span></li>`).join('')||'<li class="note">Empty</li>'}</ul></section>`; }
+    // Moving: slots big enough for a finger (the rack scrolls sideways if it is wide), with row and slot numbers
+    if(moving.on){ cells+='<span class="rn"></span>'; for(let s2=1;s2<=r.slots;s2++) cells+=`<span class="rn">${s2}</span>`; }
     for(let row=1;row<=r.rows;row++) for(let s2=1;s2<=r.slots;s2++){ const here=fill[`${r.id}-${row}-${s2}`]||[]; const w=here[0]; used+=here.length;
+      if(moving.on&&s2===1) cells+=`<span class="rn r">${row}</span>`;
       const pk=moving.pick&&moving.pick.rack===r.id&&moving.pick.row===row&&moving.pick.slot===s2;
       if(moving.on){ cells += `<button class="slot${w?' full':''}${pk?' picked':''}" ${w?`style="background:${RAW[here[here.length-1].colour]}"`:''} data-mv="${r.id}|${row}|${s2}" aria-label="${w?esc(here[here.length-1].producer+' '+here[here.length-1].name)+', ':'Empty, '}row ${row}, slot ${s2}${pk?', picked up':''}">${d>1&&w?`<em>${here.length}</em>`:''}</button>`; continue; }
       cells += w ? `<button class="slot full" style="background:${RAW[w.colour]}" data-open="${w.id}" title="${esc(w.producer+' '+w.name+' '+(w.vintage||'NV'))} · row ${row}, slot ${s2}${d>1?` · ${here.length} of ${d} deep`:''}" aria-label="${esc(w.producer+' '+w.name)}, row ${row}, slot ${s2}">${d>1?`<em>${here.length}</em>`:''}</button>` : `<span class="slot" title="Empty · row ${row}, slot ${s2}"></span>`; }
-    return `<section class="rack"><header><h3>${esc(r.label)}</h3><span>${used} of ${cap(r)} bottles${d>1?` · ${d} deep`:''} <button class="linkbtn" data-rack="${r.id}">Edit</button></span></header><div class="slots" style="grid-template-columns:repeat(${r.slots},1fr)">${cells}</div></section>`; };
+    return `<section class="rack"><header><h3>${esc(r.label)}</h3><span>${used} of ${cap(r)} bottles${d>1?` · ${d} deep`:''} <button class="linkbtn" data-rack="${r.id}">Edit</button></span></header>${moving.on?`<div class="slotscroll"><div class="slots big" style="grid-template-columns:22px repeat(${r.slots},minmax(40px,1fr))">${cells}</div></div>${r.slots>7?'<p class="note" style="margin:8px 0 0;font-size:12px">Swipe sideways to see the whole rack.</p>':''}`:`<div class="slots" style="grid-template-columns:repeat(${r.slots},1fr)">${cells}</div>`}</section>`; };
   const racks = (state.cellar==='all'?CELLARS:CELLARS.filter(c=>c.id===state.cellar)).map(c=>`${showAll()?`<h2>${esc(c.name)} <span class="note" style="font-family:var(--sans);font-size:13px">${esc(c.place||'')}</span></h2>`:''}<div class="racks">${RACKS.filter(r=>r.cellar===c.id).map(rackHTML).join('')}<button class="addrack" data-newrack="${c.id}">+ Add a rack</button></div>`).join('');
   const boxIds = [...new Set(vis().filter(w=>w.loc.type==='box').map(w=>w.loc.box))].sort((a,b)=>a-b);
-  const boxes = boxIds.map(id=>{ const inside=wines.filter(w=>w.loc.type==='box'&&w.loc.box===id); const n=inside.reduce((a,w)=>a+w.qty,0);
+  const boxes = boxIds.map(id=>{ const inside=wines.filter(w=>w.qty>0&&w.loc.type==='box'&&w.loc.box===id); const n=inside.reduce((a,w)=>a+w.qty,0);
     return `<div class="box"><div class="top"><span class="boxno">Box ${id}</span><span class="sm" style="color:var(--mist);font-size:12px">${n} bottles</span></div><div class="note">${showAll()?esc(cname(inside[0].cellar))+' · ':''}${esc(BOXES[id]||'')}</div><ul>${inside.map(w=>`<li><span>${esc(w.producer)} ${esc(w.name)} ${w.vintage||'NV'}</span><span>×${w.qty}</span></li>`).join('')}</ul><div class="actions"><button class="btn" data-unpack="${id}">Unpack into racks</button></div></div>`; }).join('');
   const pw=moving.pick&&wines.find(w=>w.id===moving.pick.id);
   const bar=`<div class="movebar${moving.on?' on':''}">${moving.on?`<span>${pw?`Picked up <b>${esc(pw.producer)} ${esc(pw.name)}</b> from row ${moving.pick.row}, slot ${moving.pick.slot}. Now tap the slot it should go to.`:'Tap a bottle to pick it up, then tap the empty slot where it should go. Tap another bottle to swap the two.'}</span><button class="btn solid" data-mvdone>Done</button>`:`<span>Bottles in the wrong place?</span><button class="btn" data-mvon>Move bottles</button>`}</div>`;
@@ -951,7 +975,7 @@ function removeCellar(id, moveTo){
   } else {
     const boxes=new Set(ws.filter(w=>w.loc.type==='box').map(w=>w.loc.box));
     wines=wines.filter(w=>!ws.includes(w)); spirits=spirits.filter(x=>!sps.includes(x));
-    boxes.forEach(b=>{ if(!wines.some(w=>w.loc.type==='box'&&w.loc.box===b)) delete BOXES[b]; });
+    boxes.forEach(b=>{ if(!wines.some(w=>w.qty>0&&w.loc.type==='box'&&w.loc.box===b)) delete BOXES[b]; });
   }
   for(let i=RACKS.length-1;i>=0;i--) if(racks.includes(RACKS[i].id)) RACKS.splice(i,1);
   CELLARS.splice(CELLARS.indexOf(c),1);
@@ -1083,7 +1107,7 @@ function rackEditor(id, cellarId){
     if(old) Object.assign(old,d); else RACKS.push(d);
     wines.forEach(w=>{ if(w.loc.type==='rack'&&w.loc.rack===rid) w.cellar=d.cellar; });
     close(); render(); toast(moved?`Saved. Some bottles moved to Box ${moved}.`:(isNew?`${d.label} added`:'Rack saved')); });
-  const del=$('#r-del'); if(del) del.addEventListener('click',()=>{ const inRack=wines.filter(w=>w.loc.type==='rack'&&w.loc.rack===rid); const n=inRack.reduce((a,w)=>a+w.qty,0);
+  const del=$('#r-del'); if(del) del.addEventListener('click',()=>{ const inRack=wines.filter(w=>w.qty>0&&w.loc.type==='rack'&&w.loc.rack===rid); const n=inRack.reduce((a,w)=>a+w.qty,0);
     if(!armed){ armed=true; del.textContent=n?`Delete and move ${n} bottles to a box`:'Tap again to delete'; return; }
     const moved=toBox(inRack.map(w=>[w,w.qty])); RACKS.splice(RACKS.indexOf(old),1); close(); render(); toast(moved?`Rack deleted. ${n} bottles moved to Box ${moved}.`:'Rack deleted'); });
   draw(); $('#r-name').focus();
@@ -1127,7 +1151,7 @@ async function aiRead(){ const box=$('#ai-box'); if(!box||aiBusy||!draft.photos.
 const aiBackBtns=()=>draft.photos.length>=6?'':`<div class="actions" style="margin-top:6px"><label class="btn cam" for="back-cam"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photograph the back label</label><input id="back-cam" class="vh" type="file" accept="image/*" capture="environment"><label class="btn ghost cam" for="back-lib">From library</label><input id="back-lib" class="vh" type="file" accept="image/*"></div>`;
 function bindBack(){ const dn=$('#ai-done'); if(!dn) return; bindCam(dn,'back',src=>{ draft.photos.push(src); const st=$('#strip'); if(st) st.innerHTML=draft.photos.slice(1).map(x=>`<img src="${x}" alt="Extra photo">`).join(''); aiRead(); }); }
 function add(){
-  const boxIds=[...new Set(wines.filter(w=>w.loc.type==='box').map(w=>w.loc.box))];
+  const boxIds=[...new Set(wines.filter(w=>w.qty>0&&w.loc.type==='box').map(w=>w.loc.box))];
   const cur=(CELLARS.some(c=>c.id===draft.cellar)&&draft.cellar)||homeCellar();
   const st=draft.step||1;
   return `${head('Add bottles','Add to the cellar','')}
@@ -1230,12 +1254,14 @@ function bindAdd(){
 }
 
 function sheet(id){
-  const w=wines.find(x=>x.id===id); if(!w) return; const s=status(w);
+  const w=wines.find(x=>x.id===id); if(!w) return; const s=w.qty>0?status(w):{k:'wait',t:'Finished'};
   const layer=$('#layer');
   layer.innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
     <button class="close" id="sh-x">Close</button>
-    <div class="hero"><div class="pic">${bottleArt(w)}</div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="eyebrow">${esc(w.producer)}</span><h2 id="sh-t" style="font-size:30px">${esc(w.name)} ${w.vintage||'NV'}</h2><span class="pill p-${s.k}">${s.t}</span><span style="font-family:var(--serif);font-size:28px;color:var(--gold-hi);font-variant-numeric:tabular-nums">×${w.qty}</span></div></div>
-    <div class="actions"><button class="btn solid" id="sh-drink">Drink one</button><button class="btn" id="sh-note">Add a tasting note</button><button class="btn ghost" id="sh-edit">Edit details</button></div>
+    <div class="hero"><div class="pic">${bottleArt(w)}</div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="eyebrow">${esc(w.producer)}</span><h2 id="sh-t" style="font-size:30px">${esc(w.name)} ${w.vintage||'NV'}</h2><span class="pill p-${s.k}">${s.t}</span><span style="font-family:var(--serif);font-size:28px;color:var(--gold-hi);font-variant-numeric:tabular-nums">${w.qty>0?'×'+w.qty:'Finished'}</span></div></div>
+    <div class="actions">${w.qty>0?'<button class="btn solid" id="sh-drink">Drink one</button>':''}<button class="btn${w.qty>0?'':' solid'}" id="sh-note">Add a tasting note</button><button class="btn ghost" id="sh-edit">Edit details</button></div>
+    <div id="sh-which" hidden></div>
+    ${w.qty>0?'':`<p class="note" style="margin:0">You have drunk the last bottle${w.finished?' (on '+esc(niceDate(w.finished))+')':''}. The notes and photos stay here. Bought more? Use Edit details to change how many bottles you have.</p>`}
     <section style="display:flex;flex-direction:column;gap:10px"><h3>Photos</h3><div class="strip big">${(w.photos||[]).map(src=>`<img src="${src}" alt="Photo of ${esc(w.name)}">`).join('')||'<span class="note">No photos yet. Take one of the label, the back label or the case.</span>'}</div><div class="actions">${camBtns('sh')}</div></section>
     <form id="noteform" hidden><div class="fgrid"><label>Date<input id="n-date" type="date" value="${new Date().toISOString().slice(0,10)}"></label><label>Score out of 100<input id="n-score" type="number" min="50" max="100" value="92"></label><label class="wide">Occasion and company<input id="n-who" placeholder="e.g. Anniversary dinner"></label><label class="wide">Nose, palate, finish<textarea id="n-text" placeholder="What did it taste like?"></textarea></label><div class="wide" style="display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;font-weight:600;color:var(--mist)">Photo of the table, the food or the cork</span><div class="actions">${camBtns('n')}</div><div class="strip" id="n-strip"></div></div></div><div class="actions"><button class="btn solid" type="submit">Save note</button></div></form>
     <dl class="dl">
@@ -1262,7 +1288,19 @@ function sheet(id){
   let notePhoto=null; bindCam($('#layer'),'n',src=>{ notePhoto=src; $('#n-strip').innerHTML=`<img src="${src}" alt="Tasting note photo">`; });
   $('#sh-edit').addEventListener('click',()=>{ close(); editor('wine',w.id); });
   $('#sh-note').addEventListener('click',()=>{ $('#noteform').hidden=false; $('#n-text').focus(); });
-  $('#sh-drink').addEventListener('click',()=>{ if(w.qty>0){ w.qty--; toast(w.qty?`Enjoy it. ${w.qty} left.`:'That was the last bottle.'); } if(!w.qty){ wines=wines.filter(x=>x!==w); close(); render(); return; } sheet(w.id); $('#noteform').hidden=false; render(true); });
+  // Drink one. In a rack with bottles in more than one place, ask which one was taken, so the rack map stays true.
+  const drinkOne=spot=>{ if(!(w.qty>0)) return; const before=JSON.parse(JSON.stringify({qty:w.qty,finished:w.finished,loc:w.loc}));
+    if(spot){ const ws=spotsOf(w,occupancy()); const i=ws.findIndex(p=>p[0]===spot[0]&&p[1]===spot[1]); if(i>=0){ ws.splice(i,1); pinSpots(w,ws); } }
+    w.qty--; if(!w.qty) w.finished=today();
+    sheet(w.id); $('#noteform').hidden=false; render(true);
+    toastUndo(w.qty?`Enjoy it. ${w.qty} left.`:'That was the last bottle. Its notes stay under Finished.',()=>{ w.qty=before.qty; w.loc=before.loc; if(before.finished) w.finished=before.finished; else delete w.finished; render(); if($('#sh-t')) sheet(w.id); }); };
+  const dr=$('#sh-drink'); if(dr) dr.addEventListener('click',()=>{ const r=w.loc.type==='rack'&&RACKS.find(x=>x.id===w.loc.rack);
+    const spots=r&&r.type!=='bin'?[...new Map(spotsOf(w,occupancy()).map(p=>[p.join('-'),p])).values()]:[];
+    if(spots.length<2){ drinkOne(spots[0]); return; }
+    const box=$('#sh-which'); box.hidden=false;
+    box.innerHTML=`<div class="which"><p style="margin:0 0 10px;font-weight:600">Which bottle did you take out of ${esc(r.label.split(' · ')[0])}?</p><div class="actions">${spots.map(p=>`<button type="button" class="btn" data-dk="${p[0]}|${p[1]}">Row ${p[0]}, slot ${p[1]}</button>`).join('')}<button type="button" class="btn ghost" data-dk="">Not sure</button></div></div>`;
+    box.querySelectorAll('[data-dk]').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.dk; drinkOne(v?v.split('|').map(Number):spots[spots.length-1]); }));
+    box.scrollIntoView({block:'nearest',behavior:'smooth'}); });
   $('#noteform').addEventListener('submit',e=>{ e.preventDefault(); w.notes.unshift({date:$('#n-date').value,who:$('#n-who').value,score:+$('#n-score').value||'–',text:$('#n-text').value||'No words needed.',photo:notePhoto}); sheet(w.id); toast('Tasting note saved'); });
 }
 
@@ -1340,7 +1378,7 @@ function editor(kind,id){
       if(over){ const w=$('#e-warn'); w.hidden=false; w.textContent=`${over} of these bottles would not fit from row ${y.loc.row}, slot ${y.loc.slot}. Choose another spot, another rack, or a box.`; return; } }
     if(isWine&&y.loc.type==='box'&&!BOXES[y.loc.box]&&!wines.some(w=>w!==x&&w.loc.type==='box'&&w.loc.box===y.loc.box)) BOXES[y.loc.box]='Box '+y.loc.box;
     if(!isWine&&!y.qty&&!y.open.length){ const i=arr.indexOf(x); arr.splice(i,1); close(); render(); toast(`${y.name} removed: no bottles left`); return; }
-    if(isWine&&!y.qty){ const i=arr.indexOf(x); arr.splice(i,1); close(); render(); toast(`${y.name} removed: no bottles left`); return; }
+    if(isWine){ if(y.qty>0) delete y.finished; else y.finished=x.finished||today(); }
     Object.keys(x).forEach(k=>delete x[k]); Object.assign(x,y);
     close(); render(); (isWine?sheet:spiritSheet)(x.id); toast('Changes saved'); });
 }
@@ -1349,6 +1387,10 @@ function camBtns(k){ return `<label class="btn solid cam" for="${k}-cam"><svg vi
 function bindCam(root,k,cb){ [k+'-cam',k+'-lib'].forEach(id=>{ const el=root.querySelector('#'+id); if(!el) return; el.addEventListener('change',e=>{ [...e.target.files].forEach(file=>shrink(file,cb)); e.target.value=''; }); }); }
 // Resize photos so a 1,000-bottle cellar stays light
 function shrink(file,cb){ const r=new FileReader(); r.onload=()=>{ const img=new Image(); img.onload=()=>{ const m=1200, k=Math.min(1,m/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height); try{cb(c.toDataURL('image/jpeg',.82));}catch(e){cb(r.result);} }; img.onerror=()=>cb(r.result); img.src=r.result; }; r.readAsDataURL(file); }
+// A message with an Undo button, kept on screen a little longer
+function toastUndo(msg,undo){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const t=document.createElement('div'); t.className='toast undo'; t.setAttribute('role','status');
+  const m=document.createElement('span'); m.textContent=msg; const b=document.createElement('button'); b.type='button'; b.textContent='Undo';
+  b.addEventListener('click',()=>{ t.remove(); undo(); toast('Undone'); }); t.append(m,b); document.body.appendChild(t); setTimeout(()=>t.remove(),7000); saveSoon(); }
 function toast(msg){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
 
 function render(keepSheet){
@@ -1364,7 +1406,7 @@ function render(keepSheet){
   $('#main').querySelectorAll('[data-cellar]').forEach(b=>b.addEventListener('click',()=>{ state.cellar=b.dataset.cellar; try{localStorage.setItem('tc-cellar',state.cellar)}catch(e){} render(); }));
   $('#main').querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>moveWine(+b.dataset.move)));
   $('#main').querySelectorAll('[data-unpack]').forEach(b=>b.addEventListener('click',()=>unpack(+b.dataset.unpack)));
-  $('#main').querySelectorAll('[data-mv]').forEach(b=>b.addEventListener('click',()=>{ const [rid,row,slot]=b.dataset.mv.split('|'); moveTap(rid,+row,+slot); }));
+  $('#main').querySelectorAll('[data-mv]').forEach(b=>b.addEventListener('click',()=>{ const [rid,row,slot]=b.dataset.mv.split('|'); keepScroll(()=>moveTap(rid,+row,+slot)); }));
   $('#main').querySelectorAll('[data-mvon]').forEach(b=>b.addEventListener('click',()=>{ moving={on:true,pick:null}; render(); }));
   $('#main').querySelectorAll('[data-mvdone]').forEach(b=>b.addEventListener('click',()=>{ moving={on:false,pick:null}; render(); toast('Bottle positions saved'); }));
   $('#main').querySelectorAll('[data-rack]').forEach(b=>b.addEventListener('click',()=>rackEditor(b.dataset.rack)));
@@ -1380,7 +1422,7 @@ function render(keepSheet){
 }
 
 function unpack(box){
-  const inside=wines.filter(w=>w.loc.type==='box'&&w.loc.box===box); const need=inside.reduce((a,w)=>a+w.qty,0); const bc=(inside[0]||{}).cellar;
+  const inside=wines.filter(w=>w.qty>0&&w.loc.type==='box'&&w.loc.box===box); const need=inside.reduce((a,w)=>a+w.qty,0); const bc=(inside[0]||{}).cellar;
   const occ=occupancy(); const room=RACKS.filter(r=>r.cellar===bc).reduce((a,r)=>a+freeCount(r,occ),0);
   if(room<need){ toast(`Not enough room: Box ${box} needs ${need} spaces and the racks have ${room} free.`); return; }
   inside.forEach(w=>{ let sp=suggestSpot(w,w); if(!sp){ const o=occupancy(w); const rk=RACKS.find(r=>r.cellar===bc&&freeCount(r,o)>0); for(let row=1;rk&&row<=rk.rows&&!sp;row++) for(let s2=1;s2<=rk.slots;s2++) if(!slotFull(rk,o,`${rk.id}-${row}-${s2}`)){ sp={rack:rk.id,row,slot:s2}; break; } }

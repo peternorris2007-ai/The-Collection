@@ -1,7 +1,7 @@
 // The Collection: offline support.
 // The app itself is kept on the device so it opens in a cellar with no signal.
 // Cellar data is not handled here; it lives in IndexedDB on the device.
-const VERSION = 'tc-v9';
+const VERSION = 'tc-v10';
 const SHELL = [
   './',
   'manifest.webmanifest',
