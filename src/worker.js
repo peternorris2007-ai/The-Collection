@@ -19,10 +19,21 @@
 //
 // Food pairing (src/pair.js)
 //   POST /api/pair suggests bottles from the person's own cellar for a dish, with the same key
-//   and the same daily allowance as label reading.
+//   and the same daily allowance as label reading. (It was /api/pair, which is also the
+//   "add another device" code, so dinner suggestions never reached Claude.)
+//
+// Online back-ups (src/backup.js)
+//   Every night the cron trigger copies each changed cellar to the R2 bucket bound as BACKUPS.
+//   /api/backups lists them, makes one now, and returns one for restoring on a device.
+//
+// Drink-soon reminders (src/reminders.js)
+//   GET /api/reminders, with a reminder key made in Settings, returns the wines to drink soon and a
+//   ready-made email. Peter's n8n calls it on a schedule and sends the email.
 
 import { readLabel, labelKeyGet, labelKeyPut, labelKeyDelete } from './label.js';
 import { pairFood } from './pair.js';
+import { BACKUP_SCHEMA, backupAll, backupsList, backupNow, backupGet, backupPhoto } from './backup.js';
+import { REMINDER_SCHEMA, reminders, reminderKeyGet, reminderKeyMake, reminderKeyDelete } from './reminders.js';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
@@ -41,7 +52,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS photos (account TEXT NOT NULL, hash TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (account, hash))`,
   `CREATE TABLE IF NOT EXISTS account_keys (account TEXT PRIMARY KEY, api_key TEXT NOT NULL, hint TEXT, updated TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS label_reads (account TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (account, day))`,
+  ...BACKUP_SCHEMA,
+  ...REMINDER_SCHEMA,
 ];
+async function ensureSchema(env) { if (!schemaReady) { await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q))); schemaReady = true; } }
 let schemaReady = false;
 
 export default {
@@ -50,13 +64,20 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
       if (!env.DB) return json({ error: 'The sync database is not connected yet.' }, 503);
-      if (!schemaReady) { await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q))); schemaReady = true; }
+      await ensureSchema(env);
       return await route(request, env, url);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       console.error(e);
       return json({ error: 'Something went wrong on the server.' }, 500);
     }
+  },
+
+  // Nightly back-ups (the cron schedule is in wrangler.jsonc)
+  async scheduled(event, env, ctx) {
+    if (!env.DB) return;
+    await ensureSchema(env);
+    ctx.waitUntil(backupAll(env));
   },
 };
 
@@ -69,12 +90,24 @@ async function route(request, env, url) {
   const p = url.pathname.replace(/\/+$/, '');
   if (m === 'GET' && p === '/api/status') return json({ ok: true, invites: !!env.INVITE_CODE, labels: !!env.ANTHROPIC_API_KEY });
   if (m === 'POST' && p === '/api/join') return join(request, env);
+  if (m === 'GET' && p === '/api/reminders') return reminders(request, env, url, { json, sha256, HttpError });
 
   const me = await auth(request, env);
   if (m === 'POST' && p === '/api/pair') return pair(env, me);
   if (m === 'POST' && p === '/api/sync') return sync(request, env, me);
   if (m === 'POST' && p === '/api/label') return readLabel(request, env, me, { body, json, HttpError });
-  if (m === 'POST' && p === '/api/pair') return pairFood(request, env, me, { body, json, HttpError });
+  if (m === 'POST' && p === '/api/dinner') return pairFood(request, env, me, { body, json, HttpError });
+  if (p === '/api/backups') {
+    if (m === 'GET') return backupsList(env, me, { json });
+    if (m === 'POST') return backupNow(env, me, { json, HttpError });
+  }
+  const bk = p.match(/^\/api\/backups\/(\d{4}-\d{2}-\d{2})$/);
+  if (bk && m === 'GET') return backupGet(env, me, bk[1], { HttpError });
+  if (p === '/api/reminders/key') {
+    if (m === 'GET') return reminderKeyGet(env, me, { json });
+    if (m === 'POST') return reminderKeyMake(env, me, { json, sha256, randomToken });
+    if (m === 'DELETE') return reminderKeyDelete(env, me, { json });
+  }
   if (p === '/api/label/key') {
     if (m === 'GET') return labelKeyGet(env, me, { json });
     if (m === 'PUT') return labelKeyPut(request, env, me, { body, json, HttpError });
@@ -208,8 +241,9 @@ async function photoPut(request, env, me, hash) {
 
 async function photoGet(env, me, hash) {
   const row = await env.DB.prepare('SELECT data FROM photos WHERE account = ? AND hash = ?').bind(me.account, hash).first();
-  if (!row) throw new HttpError(404, 'Photo not found.');
-  return new Response(row.data, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, max-age=31536000, immutable' } });
+  const data = row ? row.data : await backupPhoto(env, me.account, hash);
+  if (!data) throw new HttpError(404, 'Photo not found.');
+  return new Response(data, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, max-age=31536000, immutable' } });
 }
 
 async function devices(env, me) {
