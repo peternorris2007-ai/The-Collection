@@ -2,7 +2,8 @@
 // go to the sync service in src/worker.js, which stores data in the D1 database below.
 // Free plan throughout. The invite code is a secret set in the dashboard (INVITE_CODE).
 // Every night at 01:00 UTC (03:00 in South Africa) the cron trigger copies each cellar to the R2
-// bucket below (src/backup.js). Create the bucket in the dashboard before deploying this.
+// bucket below (src/backup.js). On the 1st of each month at 06:00 UTC (08:00 in South Africa) the
+// second cron sends the drink-soon phone notification (src/reminders.js).
 {
   "name": "the-collection",
   "main": "src/worker.js",
@@ -27,6 +28,6 @@
     }
   ],
   "triggers": {
-    "crons": ["0 1 * * *"]
+    "crons": ["0 1 * * *", "0 6 1 * *"]
   }
 }

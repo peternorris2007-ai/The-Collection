@@ -69,10 +69,12 @@ Every night at 03:00 South African time (01:00 UTC), a Cloudflare cron trigger c
 
 ## Drink-soon reminders
 
-`GET /api/reminders` (in `src/reminders.js`) returns the wines that are past their best, or whose drinking window ends this year or next, with where each one is, plus a ready-made email (`subject`, `text`, `html`).
+Wines past the end of their drinking window, or whose window ends this year or next, count as "drink soon". The app reminds Paul in two ways, with no email and no outside service:
 
-- It needs a **reminder key**, made on a connected device under **Settings → Online back-ups → Drink-soon reminders**, and sent as `Authorization: Bearer <key>`. The key belongs to one cellar, can only read this list, and is shown once (only its hash is stored). Making a new key stops the old one.
-- Peter's n8n sends the email: the workflow in the project files (`n8n/drink-soon-reminders.json`) runs on the 1st of each month at 8 AM, calls the endpoint, and emails Paul through Gmail only when `count` is above zero.
+- **A note on the Cellar page.** When the app opens, a *Drink soon* note says how many wines are due, with **See them** (opens Drink now) and **Later** (hides it until next month).
+- **A monthly phone notification.** Under **Settings → Online back-ups → Drink-soon reminders**, **Turn on reminders** asks the phone for permission. On the 1st of each month at 8 AM South African time (06:00 UTC), a second cron trigger sends each such device a notification listing the wines due, using Web Push (`src/reminders.js`, `src/push.js`). Nothing is sent when nothing is due. Tapping it opens Drink now. **Send a test** sends one straight away.
+  - On iPhone and iPad this needs iOS 16.4 or later, and the app must be opened from the Home Screen icon (not a Safari tab).
+  - The Worker makes its own VAPID key pair the first time it is needed and keeps it in the database, so there is no secret to add.
 
 ## Overview (at a glance)
 
@@ -93,7 +95,8 @@ Every change merged into `main` goes live automatically.
 | `src/label.js` | AI label reading, called by the sync service |
 | `src/pair.js` | Food pairing ("What's for dinner?"), called by the sync service |
 | `src/backup.js` | Nightly online back-ups to R2, and restoring them |
-| `src/reminders.js` | The drink-soon list and email, for the reminder service |
+| `src/reminders.js` | The drink-soon list and the monthly phone notification |
+| `src/push.js` | Sends Web Push notifications (encryption and VAPID keys), with no outside service |
 | `package.json` | The Anthropic library used by the label reader (Cloudflare installs it when it builds) |
 | `wrangler.jsonc` | Cloudflare settings: the app folder, the sync service, the database, the back-up bucket and the nightly schedule |
 

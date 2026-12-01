@@ -652,6 +652,7 @@ function ensureCellar(){ if(!CELLARS.length) CELLARS.push({id:'c'+newId().toStri
   if(state.cellar!=='all'&&(!multi()||!CELLARS.some(c=>c.id===state.cellar))) state.cellar='all'; }
 function switcher(){ if(!multi()) return ''; return `<div class="cellars" role="group" aria-label="Choose a cellar"><button data-cellar="all" aria-pressed="${state.cellar==='all'}">All cellars <span>${wines.reduce((a,w)=>a+w.qty,0)}</span></button>${CELLARS.map(c=>`<button data-cellar="${esc(c.id)}" aria-pressed="${state.cellar===c.id}">${esc(c.name)} <span>${wines.filter(w=>w.cellar===c.id).reduce((a,w)=>a+w.qty,0)}</span></button>`).join('')}</div>`; }
 try{ const v=localStorage.getItem('tc-view'); if(v) state.view=v; }catch(e){}
+if(location.hash==='#drink'){ state.view='drink'; try{ history.replaceState(null,'',location.pathname); }catch(e){} } // opened from a reminder
 
 function go(v){ if(v!=='map') moving={on:false,pick:null}; state.view=v; try{localStorage.setItem('tc-view',v)}catch(e){} render(); window.scrollTo(0,0); }
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
@@ -1479,8 +1480,20 @@ async function saveNow(){ clearTimeout(saveTimer); try{ const d=snapshot(); awai
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveNow(); });
 window.addEventListener('pagehide',saveNow);
 // Save after every change: changes always end in a redraw or a confirmation message
-const _render=render; render=function(k){ needRender=false; _render(k); exampleNote(); saveSoon(); };
+const _render=render; render=function(k){ needRender=false; _render(k); exampleNote(); drinkBanner(); saveSoon(); };
 const _toast=toast; toast=function(m){ _toast(m); saveSoon(); };
+// Drink-soon banner: on the Cellar page, wines past their window or whose window ends this year or
+// next. Closing it hides it until the next month.
+const soonWines=()=>wines.filter(w=>w.qty>0&&+w.to>0&&+w.to<=YEAR+1);
+const monthKey=()=>new Date().toISOString().slice(0,7);
+function drinkBanner(){ if(meta.example||state.view!=='cellar') return; const v=$('#main .view'); if(!v||$('#ds-note')) return;
+  const list=soonWines(); if(!list.length) return; try{ if(localStorage.getItem('tc-ds-hide')===monthKey()) return; }catch(e){}
+  const n=list.reduce((a,w)=>a+w.qty,0), past=list.filter(w=>+w.to<YEAR).length;
+  const d=document.createElement('div'); d.className='example dsoon'; d.id='ds-note';
+  d.innerHTML=`<span><b>Drink soon.</b> ${plural(list.length,'wine','wines')} (${plural(n,'bottle','bottles')}) ${past?`${past===list.length?'are':'include some that are'} past their best`:`should be opened by the end of ${Math.max(...list.map(w=>+w.to))}`}.</span><span style="display:flex;gap:8px"><button class="btn solid" type="button" data-ds="go">See them</button><button class="btn ghost" type="button" data-ds="hide" aria-label="Hide until next month">Later</button></span>`;
+  d.querySelector('[data-ds=go]').addEventListener('click',()=>go('drink'));
+  d.querySelector('[data-ds=hide]').addEventListener('click',()=>{ try{ localStorage.setItem('tc-ds-hide',monthKey()); }catch(e){} d.remove(); toast('Hidden until next month'); });
+  const ex=$('#ex-note'), hd=v.querySelector('header'); ex?ex.after(d):hd?hd.after(d):v.prepend(d); }
 function exampleNote(){ if(!meta.example||state.view!=='cellar') return; const v=$('#main .view'); if(!v||$('#ex-note')) return;
   const n=document.createElement('div'); n.className='example'; n.id='ex-note';
   n.innerHTML='<span><b>This is an example cellar.</b> Look around, then start fresh with your own bottles.</span><button class="btn ghost" type="button">Start fresh</button>';
@@ -1506,46 +1519,67 @@ function bindData(){ const b=$('#d-backup'); if(!b) return; let armed=false;
 }
 // ---- Online back-ups and drink-soon reminders ----
 // Every night the server copies a connected cellar to separate storage (src/backup.js). Here a person
-// sees those back-ups, makes one now, or restores one. The reminder key lets Peter's n8n read the
-// list of wines to drink soon (src/reminders.js) and email it.
-let safe={loaded:false, enabled:false, backups:[], waiting:0, key:{has:false,hint:'',created:null}, newKey:null, err:''};
+// sees those back-ups, makes one now, or restores one. Drink-soon reminders can be turned on here:
+// the server sends a phone notification on the 1st of each month (src/reminders.js, src/push.js).
+let safe={loaded:false, enabled:false, backups:[], waiting:0, err:''};
+let remind={key:'', on:false, busy:false, msg:''};
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isApple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+function remindPart(){
+  const soon=soonWines(), n=soon.reduce((a,w)=>a+w.qty,0);
+  const now=soon.length?`Right now ${plural(soon.length,'wine','wines')} (${plural(n,'bottle','bottles')}) would be on it.`:'Right now nothing needs drinking soon.';
+  let st, btns='';
+  if(!pushOK()) st=isApple()&&!standalone()?'On an iPhone or iPad, reminders work once the app is on your Home Screen: in Safari, tap Share, then <b>Add to Home Screen</b>, and open it from there.':'This browser cannot show reminders. The Drink soon note on the Cellar page still appears.';
+  else if(Notification.permission==='denied') st='Notifications are blocked for this app. To allow them, open your phone&#39;s Settings, find <b>Notifications</b>, then this app.';
+  else if(remind.on){ st=`<b style="color:var(--cream)">On for this device.</b> ${now}`; btns='<button type="button" class="btn" id="rm-test">Send a test</button><button type="button" class="btn ghost danger" id="rm-off">Turn off</button>'; }
+  else { st=now; btns='<button type="button" class="btn solid" id="rm-on">Turn on reminders</button>'; }
+  return `<div style="border-top:1px solid var(--line);padding-top:14px" id="rm-part"><h3 style="font-size:20px">Drink-soon reminders</h3><p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">On the 1st of each month at 8 AM, this phone shows a notification listing the wines past their best, or whose drinking window ends this year or next. Nothing is sent when there is nothing to drink. When the app opens, a Drink soon note also appears on the Cellar page.</p>
+    <p class="note" style="margin:10px 0 0">${st}</p>${btns?`<div class="datarow">${btns}</div>`:''}<p class="note" id="rm-msg" aria-live="polite" style="margin:8px 0 0">${remind.msg}</p></div>`;
+}
+const u8=s=>{ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); };
+async function remindLoad(){ if(!sync.token||!pushOK()) return; try{ const j=await api('/api/reminders/push'); remind.key=j.key;
+  const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription(); remind.on=!!sub&&Notification.permission==='granted'; }catch(e){} }
+function remindRedraw(){ const el=$('#rm-part'); if(el){ el.outerHTML=remindPart(); bindRemind(); } }
+function bindRemind(){ const msg=t=>{ remind.msg=t; const m=$('#rm-msg'); if(m) m.innerHTML=t; };
+  const on=$('#rm-on'); if(on) on.addEventListener('click',async()=>{ on.disabled=true; msg('Asking your phone…');
+    try{ if(await Notification.requestPermission()!=='granted'){ msg(''); remindRedraw(); return; }
+      if(!remind.key) await remindLoad(); const reg=await navigator.serviceWorker.ready;
+      let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(remind.key)});
+      await api('/api/reminders/push',{method:'PUT',body:{subscription:sub.toJSON()}}); remind.on=true; msg(''); remindRedraw(); toast('Reminders are on');
+    }catch(e){ on.disabled=false; msg(`<span class="danger-note">Could not turn reminders on: ${esc(e.message||String(e))}</span>`); } });
+  const off=$('#rm-off'); if(off) off.addEventListener('click',async()=>{ try{ const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription();
+      if(sub){ await api('/api/reminders/push',{method:'DELETE',body:{endpoint:sub.endpoint}}); await sub.unsubscribe(); } remind.on=false; msg(''); remindRedraw(); toast('Reminders are off'); }
+    catch(e){ msg(`<span class="danger-note">${esc(e.message)}</span>`); } });
+  const t=$('#rm-test'); if(t) t.addEventListener('click',async()=>{ t.disabled=true; msg('Sending…');
+    try{ const j=await api('/api/reminders/test',{method:'POST'}); msg(j.ok>0?'Sent. It should appear in a few seconds.':'It could not be delivered. Try Turn off, then Turn on again.'); }catch(e){ msg(`<span class="danger-note">${esc(e.message)}</span>`); } t.disabled=false; });
+}
 const fmtDay=t=>new Date(t).toLocaleString('en-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 function safePanel(){
-  if(!sync.token) return `<section class="panel" id="safe-panel"><h3>Online back-ups &amp; reminders</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Connect this device under <b>Sync between devices</b> above, and the cellar is backed up online every night, photos included. You can then also get an email when bottles should be drunk soon.</p></section>`;
+  if(!sync.token) return `<section class="panel" id="safe-panel"><h3>Online back-ups &amp; reminders</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Connect this device under <b>Sync between devices</b> above, and the cellar is backed up online every night, photos included. You can then also turn on a monthly reminder of the wines to drink soon.</p></section>`;
   const b=safe.backups, last=b[0];
   const st=!safe.loaded?'Checking…':safe.err?`<span class="danger-note">${esc(safe.err)}</span>`:!safe.enabled?'Online back-ups are not switched on for this cellar&#39;s server yet.'
     :last?`<b style="color:var(--cream)">Last back-up ${fmtDay(last.made||last.date)}</b>, with ${plural(last.bottles,'bottle','bottles')}. ${plural(b.length,'back-up is','back-ups are')} kept.${safe.waiting?` ${plural(safe.waiting,'photo is','photos are')} still being copied and will follow over the next nights.`:''}`
     :'No back-up yet. The first one is made tonight, or tap Back up now.';
-  const k=safe.key;
   return `<section class="panel" id="safe-panel"><h3>Online back-ups</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Every night your cellar, notes and photos are copied to separate, safe storage. The last 30 back-ups are kept, plus one from each month for two years. If something goes wrong, restore one here and every connected device follows.</p>
     <p class="note" id="bk-msg" aria-live="polite" style="margin:0">${st}</p>
     ${safe.enabled?`<div class="datarow" style="margin-top:0"><button type="button" class="btn solid" id="bk-now">Back up now</button></div>
     ${b.length?`<details id="bk-list"><summary class="note" style="cursor:pointer">Restore an online back-up</summary><p class="note" style="margin:8px 0">Restoring replaces the cellar on all your devices with the one from that day. Make a back-up first if you might want today&#39;s back.</p><div style="display:flex;flex-direction:column;gap:8px">${b.map(x=>`<div class="rk"><div style="min-width:0"><div class="rkn">${new Date(x.date+'T12:00:00Z').toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</div><div class="note">${plural(x.bottles,'bottle','bottles')} · ${plural(x.wines,'wine','wines')}${x.spirits?`, ${plural(x.spirits,'spirit','spirits')}`:''}</div></div><button type="button" class="btn ghost" data-bkrestore="${esc(x.date)}">Restore</button></div>`).join('')}</div></details>`:''}`:''}
-    <div style="border-top:1px solid var(--line);padding-top:14px"><h3 style="font-size:20px">Drink-soon reminders</h3><p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">An email listing the wines past their best, or whose drinking window ends this year or next, with where each one is. It is sent by a reminder service that reads this list with a reminder key. The key can only read that list, nothing else.</p>
-    ${safe.newKey?`<div class="pair"><div class="kind">Your reminder key</div><code id="rk-key" style="word-break:break-all;color:var(--gold-hi);font-size:14px">${esc(safe.newKey)}</code><div class="note">Copy it into the reminder service now. It is shown only this once.</div><div class="datarow" style="margin-top:4px"><button type="button" class="btn" id="rk-copy">Copy key</button></div></div>`
-      :k.has?`<div class="keyok" role="status"><span aria-hidden="true">✓</span><div><b>Reminders are set up</b>, key ending ••${esc(k.hint)}${k.created?`<div class="note">Made ${new Date(k.created).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})}</div>`:''}</div></div>`:''}
-    <div class="datarow"><button type="button" class="btn${k.has?'':' solid'}" id="rk-make">${k.has?'Make a new key':'Make a reminder key'}</button>${k.has?'<button type="button" class="btn ghost danger" id="rk-del">Stop reminders</button>':''}</div>
-    <p class="note" id="rk-msg" aria-live="polite" style="margin:8px 0 0">${k.has&&!safe.newKey?'A new key stops the old one working.':''}</p></div></section>`;
+    ${remindPart()}</section>`;
 }
 async function safeLoad(){ if(!sync.token) return;
-  try{ const [b,k]=await Promise.all([api('/api/backups'),api('/api/reminders/key')]); safe.enabled=!!b.enabled; safe.backups=b.backups||[]; safe.waiting=b.photosWaiting||0; safe.key=k; safe.err=''; }
+  try{ const [b]=await Promise.all([api('/api/backups'),remindLoad()]); safe.enabled=!!b.enabled; safe.backups=b.backups||[]; safe.waiting=b.photosWaiting||0; safe.err=''; }
   catch(e){ safe.err=e.message==='Not found'?'This cellar&#39;s server does not offer online back-ups yet.':e.message; }
   safe.loaded=true; safeRedraw(); }
 function safeRedraw(){ const el=$('#safe-panel'); if(state.view==='settings'&&el){ const open=$('#bk-list')&&$('#bk-list').open; el.outerHTML=safePanel(); if(open&&$('#bk-list')) $('#bk-list').open=true; bindSafe(true); } }
-function bindSafe(quiet){ if(!quiet) safeLoad(); const now=$('#bk-now');
+function bindSafe(quiet){ if(!quiet) safeLoad(); bindRemind(); const now=$('#bk-now');
   if(now) now.addEventListener('click',async()=>{ now.disabled=true; $('#bk-msg').textContent='Backing up…'; await syncNow();
-    try{ await api('/api/backups',{method:'POST'}); safe.newKey=null; await safeLoad(); toast('Backed up online'); }catch(e){ now.disabled=false; $('#bk-msg').innerHTML=`<span class="danger-note">${esc(e.message)}</span>`; } });
+    try{ await api('/api/backups',{method:'POST'}); await safeLoad(); toast('Backed up online'); }catch(e){ now.disabled=false; $('#bk-msg').innerHTML=`<span class="danger-note">${esc(e.message)}</span>`; } });
   document.querySelectorAll('[data-bkrestore]').forEach(btn=>btn.addEventListener('click',async()=>{
     if(!btn.dataset.armed){ document.querySelectorAll('[data-bkrestore]').forEach(o=>{ delete o.dataset.armed; o.textContent='Restore'; }); btn.dataset.armed=1; btn.textContent='Tap again to restore'; return; }
     btn.disabled=true; btn.textContent='Restoring…';
     try{ const n=await restoreOnline(btn.dataset.bkrestore); toast(`Back-up restored: ${plural(n,'bottle','bottles')}`); }
     catch(e){ btn.disabled=false; delete btn.dataset.armed; btn.textContent='Restore'; $('#bk-msg').innerHTML=`<span class="danger-note">Nothing was changed: ${esc(e.message)}</span>`; } }));
-  const mk=$('#rk-make'); if(mk) mk.addEventListener('click',async()=>{
-    if(safe.key.has&&!mk.dataset.armed){ mk.dataset.armed=1; mk.textContent='Tap again for a new key'; return; }
-    try{ const j=await api('/api/reminders/key',{method:'POST'}); safe.key=j; safe.newKey=j.key; safeRedraw(); }catch(e){ $('#rk-msg').innerHTML=`<span class="danger-note">${esc(e.message)}</span>`; } });
-  const cp=$('#rk-copy'); if(cp) cp.addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(safe.newKey); toast('Key copied'); }catch(e){ const r=document.createRange(); r.selectNodeContents($('#rk-key')); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('Key selected: copy it'); } });
-  const del=$('#rk-del'); if(del) del.addEventListener('click',async()=>{ if(!del.dataset.armed){ del.dataset.armed=1; del.textContent='Tap again to stop'; return; }
-    try{ safe.key=await api('/api/reminders/key',{method:'DELETE'}); safe.newKey=null; safeRedraw(); toast('Reminders stopped'); }catch(e){ $('#rk-msg').innerHTML=`<span class="danger-note">${esc(e.message)}</span>`; } });
 }
 // Rebuild the cellar from an online back-up, fetching any photos this device does not have
 async function restoreOnline(date){
@@ -1690,6 +1724,7 @@ async function boot(){
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   render(); syncNote(); syncSoon(200); aiCheck();
 }
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.go==='drink') go('drink'); });
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 boot();
 })();

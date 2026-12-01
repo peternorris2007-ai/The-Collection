@@ -1,7 +1,7 @@
 // The Collection: offline support.
 // The app itself is kept on the device so it opens in a cellar with no signal.
 // Cellar data is not handled here; it lives in IndexedDB on the device.
-const VERSION = 'tc-v11';
+const VERSION = 'tc-v12';
 const SHELL = [
   './',
   'manifest.webmanifest',
@@ -49,5 +49,28 @@ self.addEventListener('fetch', e => {
     const hit = await c.match(key, { ignoreSearch: req.mode === 'navigate' });
     const net = fetch(req).then(r => { if (r.ok && !r.redirected) c.put(key, r.clone()); return r; }).catch(() => hit);
     return hit || net;
+  }));
+});
+
+// Drink-soon reminders: the server sends one on the 1st of each month (src/reminders.js).
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (err) { m = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'The Collection', {
+    body: m.body || 'Some wines should be drunk soon.',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    tag: m.tag || 'drink-soon',
+    data: { url: m.url || '/#drink' },
+  }));
+});
+
+// Tapping it opens the app on Drink now
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/#drink', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (new URL(c.url).origin === self.location.origin && 'focus' in c) { c.postMessage({ go: 'drink' }); return c.focus(); }
+    return self.clients.openWindow(url);
   }));
 });
