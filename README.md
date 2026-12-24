@@ -40,11 +40,12 @@ The app is plain HTML, CSS and JavaScript in `public/`, with no build step for t
 
 ## AI label reading
 
-When adding a wine or a spirit, the first photo is sent to `/api/label` in `src/label.js`, which asks Claude (`claude-opus-5-5`) to read the label and returns the producer, name, vintage, style, grapes, region, country, bottle size and a suggested drinking window. The form is filled in and the filled fields are marked in gold for the person to check before saving. With more than one photo (say, the back label), **Read again using all the photos** sends up to three.
+When adding a wine or a spirit, the first photo is sent to `/api/label` in `src/label.js`, which asks Claude (`claude-opus-5-6`) to read the label and returns the producer, name, vintage, style, grapes, region, country, bottle size and a suggested drinking window. The form is filled in and the filled fields are marked in gold for the person to check before saving. With more than one photo (say, the back label), **Read again using all the photos** sends up to three.
 
 - It works only on a device connected under **Sync between devices**, so nobody without an invite can use it. Each person can turn it off in **Settings → AI label reading**.
 - **Whose key pays:** under **Settings → AI label reading → Your Anthropic key**, a person can paste their own key. It is checked with Anthropic, saved in the database for their cellar account (so all their devices use it), and never sent back to a device; only its last four characters are shown. Their labels are then charged to their own Anthropic account. Without their own key, the shared `ANTHROPIC_API_KEY` secret is used.
 - Each label costs roughly two US cents. To guard against surprises on the shared key, each cellar account can read 100 labels a day with it. To change that, add a plain **Variable** named `LABEL_DAILY_LIMIT`. There is no daily limit on a person's own key. A monthly spend limit can be set in the Anthropic console under **Settings → Limits**.
+- Anthropic keeps what is sent to this model (label photos, and the dish and bottle list for pairings) for 30 days. An Anthropic organization set to zero data retention can't use it unless Anthropic has approved that.
 - With no key at all, the app works as before and the details are typed in.
 
 ## What's for dinner? (food pairing)
@@ -110,7 +111,7 @@ Every change merged into `main` goes live automatically.
 | `package.json` | The Anthropic library used by the label reader (Cloudflare installs it when it builds) |
 | `wrangler.jsonc` | Cloudflare settings: the app folder, the sync service, the database, the back-up bucket and the nightly schedule |
 
-When `index.html` or the manual changes in a way that should reach installed devices promptly, raise `VERSION` in `public/sw.js`. Installed apps pick up the new version the next time they are opened online, and show it the time after.
+When `index.html` or the manual changes in a way that should reach installed devices promptly, raise `VERSION` in `public/sw.js`. Installed apps download the new version the next time they are opened (or brought back to the front) online, and switch to it by themselves within a few seconds. If the person is in the middle of something, such as adding a bottle, the switch waits until they are done.
 
 ## Plans
 

@@ -1768,13 +1768,27 @@ function bindSync(){
 window.addEventListener('online',()=>syncSoon(300));
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncSoon(300); });
 setInterval(()=>{ if(document.visibilityState==='visible') { syncSoon(100); syncNote(); } },60000);
+let loaded=false; // the saved cellar has been read, so saving can't overwrite it with the example
 async function boot(){
-  try{ const d=await dbGet(KEY); if(d) applySnapshot(d); else await saveNow(); const sv=await dbGet(SYNC_KEY); if(sv&&sv.token) sync=sv; }catch(e){ /* private browsing: still works, but nothing is kept */ }
+  try{ const d=await dbGet(KEY); if(d) applySnapshot(d); else await saveNow(); const sv=await dbGet(SYNC_KEY); if(sv&&sv.token) sync=sv; loaded=true; }catch(e){ /* private browsing: still works, but nothing is kept */ }
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   render(); syncNote(); syncSoon(200); aiCheck();
 }
 if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.go==='drink'){ helpClose(); go('drink'); } });
-if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// App updates: when a new version has downloaded, save and switch to it straight away. If the person is in
+// the middle of something that a reload would lose, wait until they have finished.
+let pickedAt=0; document.addEventListener('click',e=>{ if(e.target.matches('input[type=file]')) pickedAt=Date.now(); },true); // the camera may still be open
+const midway=()=>{ const a=document.activeElement;
+  return !!(!loaded||Date.now()-pickedAt<120000||$('#layer').innerHTML||$('#help').firstChild||$('.toast.undo')||moving.on||aiBusy||syncing||pairCode||dinner.busy||(state.view==='drink'&&dinner.res)
+    ||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||(state.view==='add'&&(draft.photos.length||draft.step>1||draft.colourUser))
+    ||[...document.querySelectorAll('#main input,#main textarea')].some(i=>i.type!=='checkbox'&&i.type!=='radio'&&i.value!==i.defaultValue)); };
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+  let running=!!navigator.serviceWorker.controller, switching=false; // the very first install is not an update
+  const change=async()=>{ if(midway()){ setTimeout(change,3000); return; } await saveNow(); if(!saveFailed) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!running){ running=true; return; } if(!switching){ switching=true; change(); } });
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{
+    document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') reg.update().catch(()=>{}); }); }).catch(()=>{}));
+}
 boot();
 })();
 </script>

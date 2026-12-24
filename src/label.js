@@ -7,7 +7,7 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 
-export const MODEL = 'claude-opus-5-5';
+export const MODEL = 'claude-opus-5-6';
 const MAX_PHOTOS = 3;
 const MAX_PHOTO_CHARS = 4 * 1024 * 1024; // matches the sync service's photo limit
 export const DEFAULT_DAILY_LIMIT = 100;   // AI requests (labels and pairings) per cellar account per day on the shared key (LABEL_DAILY_LIMIT to change)
@@ -136,10 +136,16 @@ export async function readLabel(request, env, me, { body, json, HttpError }) {
     throw e;
   }
   if (res.stop_reason === 'refusal') throw new HttpError(422, 'The label could not be read. Type the details in instead.');
-  const text = res.content.filter(c => c.type === 'text').map(c => c.text).join('');
-  let out;
-  try { out = JSON.parse(text); } catch { throw new HttpError(502, 'The label could not be read just now. Try again, or type the details in.'); }
+  const out = answer(res);
+  if (!out) throw new HttpError(502, 'The label could not be read just now. Try again, or type the details in.');
   return json({ kind, result: out });
+}
+
+// The JSON in a finished reply, or null. Any stop other than end_turn (cut short, or the schema could not
+// be met) can leave partial JSON behind, so it is not read.
+export function answer(res) {
+  if (res.stop_reason !== 'end_turn') { console.error('Claude stopped early:', res.stop_reason); return null; }
+  try { return JSON.parse(res.content.filter(c => c.type === 'text').at(-1).text); } catch { return null; }
 }
 
 // One row per account per day, so a lost phone or a bug can't run up a large bill.

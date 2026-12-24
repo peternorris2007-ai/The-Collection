@@ -5,7 +5,7 @@
 // and the same daily allowance on the shared key.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { MODEL, DEFAULT_DAILY_LIMIT, ownKey, useAllowance } from './label.js';
+import { MODEL, DEFAULT_DAILY_LIMIT, ownKey, useAllowance, answer } from './label.js';
 
 const MAX_BOTTLES = 1500;
 const MAX_PICKS = 4;
@@ -67,7 +67,7 @@ export async function pairFood(request, env, me, { body, json, HttpError }) {
   try {
     res = await client.beta.messages.create({
       model: MODEL,
-      max_tokens: 2000,
+      max_tokens: 4000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
@@ -82,9 +82,8 @@ export async function pairFood(request, env, me, { body, json, HttpError }) {
     throw e;
   }
   if (res.stop_reason === 'refusal') throw new HttpError(422, 'No suggestions for that one. Try describing the dish another way.');
-  let out;
-  try { out = JSON.parse(res.content.filter(c => c.type === 'text').map(c => c.text).join('')); }
-  catch { throw new HttpError(502, 'No suggestions just now. Try again in a minute.'); }
+  const out = answer(res);
+  if (!out) throw new HttpError(502, 'No suggestions just now. Try again in a minute.');
 
   // Keep only bottles that were in the list, once each
   const known = new Set(bottles.map(x => String(x.ref))), seen = new Set();
