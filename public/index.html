@@ -335,6 +335,30 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
 .mix{display:flex;height:22px;border-radius:11px;overflow:hidden;gap:2px;background:var(--teal-0)}
 .mix i{display:block;min-width:4px}
 @media (max-width:860px){.gl-bar{grid-template-columns:88px 1fr 78px;gap:10px}}
+/* The manual (public/help.js), over whatever screen is open so nothing typed there is lost */
+.help{position:fixed;inset:0;z-index:30;background:var(--teal-1);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.hbar{position:sticky;top:0;z-index:1;background:var(--teal-0);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hbar .btn{min-height:40px}
+.hbody{max-width:720px;margin:0 auto;padding:24px 20px calc(48px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px;font-size:16px;line-height:1.55}
+.hbody h1{font-size:clamp(30px,5vw,40px);outline:none}.hbody h3{font-size:23px;margin-top:10px}
+.hbody p{margin:0}.hbody p,.hsteps li>div{max-width:62ch}.hbody .lede{color:var(--mist);margin:0}
+.hbody .linkbtn{font-size:inherit;display:inline;text-align:left}
+.hlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.hlist button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 16px;background:var(--teal-2);border:0;border-bottom:1px solid var(--line);text-align:left;font-weight:600}
+.hlist button:last-child{border-bottom:0}.hlist button::after{content:"›";color:var(--gold);font-size:20px;line-height:1}
+.hsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:h}
+.hsteps li{counter-increment:h;display:grid;grid-template-columns:28px 1fr;gap:12px}
+.hsteps li::before{content:counter(h);width:28px;height:28px;border-radius:50%;background:var(--teal-3);color:var(--gold-hi);display:grid;place-items:center;font-size:13px;font-weight:700}
+.htip{background:var(--teal-2);border-left:3px solid var(--gold);border-radius:0 12px 12px 0;padding:12px 16px;font-size:15px;color:var(--mist)}.htip b{color:var(--cream)}
+.hpics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px;align-items:start;justify-items:center}
+.hpics.pair2{grid-template-columns:1fr 1fr;gap:12px}
+.hpic{margin:0;width:100%;max-width:300px}.hpic img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}.hpic.bare img{border:0;border-radius:0}
+.hpic figcaption{font-size:13px;color:var(--mist);margin-top:8px;text-align:center}
+.hqa{border-bottom:1px solid var(--line);padding-bottom:14px}.hqa summary{cursor:pointer;font-weight:600;padding:4px 0}.hqa p{color:var(--mist);margin-top:8px}
+.hnext{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px;margin-top:8px}
+.q{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--gold-lo);background:none;color:var(--gold-hi);font-family:var(--sans);font-size:15px;font-weight:700;line-height:1;display:inline-grid;place-items:center;padding:0;position:relative}
+.q::after{content:"";position:absolute;inset:-7px}
+.hq{display:flex;align-items:center;justify-content:space-between;gap:12px}.hq>:first-child{min-width:0}
 </style>
 </head>
 <body>
@@ -356,6 +380,8 @@ details.viv summary{cursor:pointer;font-weight:600;color:var(--mist);font-size:1
   <main id="main"></main>
 </div>
 <div id="layer"></div>
+<div id="help"></div>
+<script src="help.js"></script>
 
 <script>
 (function(){
@@ -457,7 +483,7 @@ function spiritsView(){
   const shown=list.filter(x=>spFilter==='All'||x.cat===spFilter);
   const sealed=list.reduce((a,x)=>a+x.qty,0), openN=list.reduce((a,x)=>a+x.open.length,0), val=list.reduce((a,x)=>a+spZar(x)*spBottles(x),0);
   const opens=list.flatMap(x=>x.open.map((o,i)=>({x,o,i}))).sort((a,b)=>a.o.level-b.o.level);
-  return `${head('Spirits','Cognac, whisky and more','Spirits don&#39;t change once bottled, so there is no drinking window. Instead the app tracks your open bottles and how full each one is.')}
+  return `${head('Spirits','Cognac, whisky and more','Spirits don&#39;t change once bottled, so there is no drinking window. Instead the app tracks your open bottles and how full each one is.',['spirits','spirits'])}
   ${kindTabs('spirits')}
   <div class="stats">
     <div class="stat"><div class="n">${sealed}</div><div class="l">sealed bottles</div></div>
@@ -657,7 +683,10 @@ if(location.hash==='#drink'){ state.view='drink'; try{ history.replaceState(null
 function go(v){ if(v!=='map') moving={on:false,pick:null}; state.view=v; try{localStorage.setItem('tc-view',v)}catch(e){} render(); window.scrollTo(0,0); }
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 
-const head = (eyebrow,title,lede) => `<div class="mobile-brand"><span data-logo2></span><div><div class="wm">${esc(brand.name).toUpperCase()}</div><div class="sub">${esc(brand.sub)}</div></div><button class="gear" data-go3="guide" aria-label="Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></svg></button><button class="gear" data-go3="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>${!['add','settings'].includes(state.view)?switcher():''}<header><div class="eyebrow">${eyebrow}${!['add','settings'].includes(state.view)?` · ${state.cellar==='all'?(multi()?'All cellars':esc(cname(homeCellar()))):esc(cname(state.cellar))}`:''}</div><h1>${title}</h1>${lede?`<p class="lede">${lede}</p>`:''}</header>`;
+// A "?" that opens the manual at the page about this part of the app
+const helpQ = (id,about) => `<button type="button" class="q" data-help="${id}" aria-label="Help: ${about}">?</button>`;
+const helpH = (tag,text,id,about,attr='') => `<div class="hq"><${tag}${attr}>${text}</${tag}>${helpQ(id,about)}</div>`;
+const head = (eyebrow,title,lede,help) => `<div class="mobile-brand"><span data-logo2></span><div><div class="wm">${esc(brand.name).toUpperCase()}</div><div class="sub">${esc(brand.sub)}</div></div><button class="gear" data-go3="guide" aria-label="Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></svg></button><button class="gear" data-go3="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>${!['add','settings'].includes(state.view)?switcher():''}<header><div class="eyebrow">${eyebrow}${!['add','settings'].includes(state.view)?` · ${state.cellar==='all'?(multi()?'All cellars':esc(cname(homeCellar()))):esc(cname(state.cellar))}`:''}</div>${help?helpH('h1',title,...help):`<h1>${title}</h1>`}${lede?`<p class="lede">${lede}</p>`:''}</header>`;
 
 function totals(){
   const bottles = vis().reduce((a,w)=>a+w.qty,0);
@@ -712,7 +741,7 @@ function dinnerResult(){ const r=dinner.res;
     ${r.err?`<p class="note danger-note" style="margin:0">${esc(r.err)} These suggestions are from the wine guide instead.</p>`:''}
     ${!r.ai&&!pairAI()?`<p class="note" style="margin:0">${sync.token?'Add an Anthropic key in Settings':'Connect this device in Settings and add an Anthropic key'} for suggestions that know every bottle.</p>`:''}</div>`; }
 function dinnerPanel(){
-  return `<section class="panel dinner" id="dinner"><div><h2>What&#39;s for dinner?</h2><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0">Type the dish and the app suggests bottles you have${showAll()?'':multi()?' in this cellar':''}, with a reason for each.</p></div>
+  return `<section class="panel dinner" id="dinner"><div>${helpH('h2','What&#39;s for dinner?','dinner','What&#39;s for dinner?')}<p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0">Type the dish and the app suggests bottles you have${showAll()?'':multi()?' in this cellar':''}, with a reason for each.</p></div>
     <form id="dn-f" novalidate><input id="dn-q" type="search" enterkeyhint="go" maxlength="200" placeholder="e.g. lamb on the braai, or Cape Malay curry" value="${esc(dinner.dish)}" aria-label="What are you eating?"><button class="btn solid" type="submit" ${dinner.busy?'disabled':''}>Suggest a bottle</button></form>
     <div class="chips" role="group" aria-label="Quick choices">${DISHES.map(d=>`<button type="button" class="chip" data-dish="${d}">${d}</button>`).join('')}</div>
     <div id="dn-out" aria-live="polite">${dinnerResult()}</div></section>`; }
@@ -734,6 +763,25 @@ async function askDinner(text){ const dish=String(text||'').trim().slice(0,200);
     dinner.res=j.is_food===false?{notFood:true}:{dish,ai:true,tip:j.tip,missing:j.missing,picks:(j.picks||[]).map(p=>({w:find(p.ref),why:p.why})).filter(p=>p.w)};
   }catch(e){ dinner.busy=false; if(e.message==='disconnected'){ dinner.res=local(); } else { const r=local(); r.err=e.message; dinner.res=r; } }
   dinnerShow(); }
+
+// ---- The manual ----
+// Opens over the current screen, so a half-filled form or a picked-up bottle is still there afterwards.
+// The pages are in help.js. Any button with data-help="page id" opens it ("" is the contents).
+let helpFrom=null;
+function helpOpen(id){ const pages=window.TC_HELP||[]; if(!pages.length){ toast('The manual could not be loaded. Close the app and open it again.'); return; }
+  const box=$('#help'), i=pages.findIndex(p=>p.id===id), p=pages[i];
+  if(!box.firstChild){ helpFrom=document.activeElement; document.querySelector('.app').inert=true; $('#layer').inert=true; document.documentElement.style.overflow='hidden'; }
+  const contents=()=>{ const groups=[]; pages.forEach(x=>{ if(x.group||!groups.length) groups.push([x.group||'',[]]); groups[groups.length-1][1].push(x); });
+    return `<h1 id="help-t" tabindex="-1">How to use the app</h1><p class="lede">Pick a page. Everything here works with no signal.</p>${groups.map(([g,l])=>`<h3>${g}</h3><div class="hlist">${l.map(x=>`<button type="button" data-help="${x.id}">${x.title}</button>`).join('')}</div>`).join('')}`; };
+  const page=()=>{ const a=pages[i-1], b=pages[i+1]; return `<h1 id="help-t" tabindex="-1">${p.title}</h1>${p.lede?`<p class="lede">${p.lede}</p>`:''}${p.body}
+    <nav class="hnext" aria-label="More of the manual">${a?`<button type="button" class="btn ghost" data-help="${a.id}">‹ ${a.title}</button>`:'<span></span>'}${b?`<button type="button" class="btn" data-help="${b.id}">${b.title} ›</button>`:''}</nav>`; };
+  box.innerHTML=`<div class="help" role="dialog" aria-modal="true" aria-labelledby="help-t"><div class="hbar">${p?'<button type="button" class="btn ghost" data-help="">‹ All pages</button>':'<span class="eyebrow">Manual</span>'}<button type="button" class="btn" data-helpx>Close</button></div><div class="hbody">${p?page():contents()}</div></div>`;
+  $('#help-t').focus({preventScroll:true}); }
+function helpClose(){ const box=$('#help'); if(!box.firstChild) return; box.innerHTML=''; document.querySelector('.app').inert=false; $('#layer').inert=false; document.documentElement.style.overflow='';
+  if(helpFrom&&helpFrom.isConnected) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+document.addEventListener('click',e=>{ if(e.target.closest('[data-helpx]')){ helpClose(); return; } const b=e.target.closest('[data-help]'); if(b){ e.preventDefault(); helpOpen(b.dataset.help); } });
+// Escape closes the manual only, not the page underneath it
+window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#help').firstChild){ e.stopImmediatePropagation(); helpClose(); } },true);
 
 function drink(){
   const open = vis().filter(w=>status(w).k!=='wait').sort((a,b)=>a.to-b.to);
@@ -842,7 +890,7 @@ function map(){
   const pw=moving.pick&&wines.find(w=>w.id===moving.pick.id);
   const pr=moving.pick&&RACKS.find(r=>r.id===moving.pick.rack); const pickRack=pr?rackName(pr)+(showAll()||(multi()&&pr.cellar!==state.cellar)?` (${cname(pr.cellar)})`:''):'';
   const bar=`<div class="movebar${moving.on?' on':''}">${moving.on?`<span>${pw?`Picked up <b>${esc(pw.producer)} ${esc(pw.name)}</b> from ${esc(pickRack)}, row ${moving.pick.row}, slot ${moving.pick.slot}. Now tap the slot it should go to, in this rack or any other.`:`Tap a bottle to pick it up, then tap the empty slot where it should go, in the same rack or another one. Tap another bottle to swap the two.`}</span><span class="mvbtns">${pw?'<button class="btn" data-mvcancel>Put it back</button>':''}${multi()&&state.cellar!=='all'?'<button class="btn" data-mvall>Show all cellars</button>':''}<button class="btn solid" data-mvdone>Done</button></span>`:`<span>Bottles in the wrong place?</span><button class="btn" data-mvon>Move bottles</button>`}</div>`;
-  return `${head('Racks & boxes','Where everything is','Tap a bottle in a rack to open it. When the racks are full, wine goes into numbered boxes, and you can unpack a box into empty rack slots later.')}
+  return `${head('Racks & boxes','Where everything is','Tap a bottle in a rack to open it. When the racks are full, wine goes into numbered boxes, and you can unpack a box into empty rack slots later.',['move','moving bottles'])}
   ${bar}
   ${moving.on?'':tidyPanel()}
   <div class="legend">${Object.keys(RAW).map(k=>`<span><i style="background:${RAW[k]}"></i>${k}</span>`).join('')}<span><i style="border:1px solid var(--line);background:var(--teal-0)"></i>Empty slot</span></div>
@@ -886,7 +934,7 @@ function value(){
   const READY_COL={'Ready to drink':'var(--ok)','Not ready yet':'var(--mist)','Past its best':'var(--bad)'};
   const panel=(title,body,note)=>`<section class="panel"><h3>${title}</h3>${body}${note?`<p class="note" style="margin:0">${note}</p>`:''}</section>`;
   const SPC=k=>SP_COL[k];
-  return `${head('At a glance','What the collection is made of',`Every wine${S.length?' and spirit':''}, broken down by style, country, region and vintage. Switch between the number of bottles and their value at purchase price, in rand.`)}
+  return `${head('At a glance','What the collection is made of',`Every wine${S.length?' and spirit':''}, broken down by style, country, region and vintage. Switch between the number of bottles and their value at purchase price, in rand.`,['overview','the Overview page'])}
   <div class="stats">
     <div class="stat"><div class="n">${t.bottles}</div><div class="l">bottles of wine</div></div>
     <div class="stat"><div class="n">${t.labels}</div><div class="l">different wines</div></div>
@@ -933,7 +981,7 @@ function aiPanel(){
     : ai.server ? 'Labels are read with the app&#39;s shared key. To pay for your own labels instead, add your own key.' : 'You need an Anthropic API key. Make one at console.anthropic.com under Settings, then API keys, and add some credit under Billing.';
   return `<section class="panel" id="ai-panel"><div class="setrow"><div style="min-width:0"><h3>AI label reading</h3><p class="note" style="font-size:14px;color:var(--mist);margin:6px 0 0;max-width:60ch">Take a photo of a label and the app fills in the producer, wine, vintage, region, grapes and style, plus a suggested drinking window. You check the details before saving.</p><p class="note" id="ai-msg" style="margin:8px 0 0">${st}</p></div>
   <button type="button" class="switch" id="ai-sw" role="switch" aria-checked="${can&&ai.on}" ${can?'':'aria-disabled="true"'} aria-label="AI label reading"><i></i></button></div>
-  ${sync.token?`<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><h3 style="font-size:20px">Your Anthropic key</h3>${ai.own?`<div class="keyok" role="status"><span aria-hidden="true">✓</span><div><b>Key saved</b>, ending ••${esc(ai.hint)}${ai.updated?`<div class="note">Added ${new Date(ai.updated).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})}</div>`:''}</div></div>`:''}<p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">${whose} The key is kept on your cellar&#39;s server, not on this device, and is never shown again after you save it.</p>
+  ${sync.token?`<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">${helpH('h3','Your Anthropic key','ai','the Anthropic key',' style="font-size:20px"')}${ai.own?`<div class="keyok" role="status"><span aria-hidden="true">✓</span><div><b>Key saved</b>, ending ••${esc(ai.hint)}${ai.updated?`<div class="note">Added ${new Date(ai.updated).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})}</div>`:''}</div></div>`:''}<p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">${whose} The key is kept on your cellar&#39;s server, not on this device, and is never shown again after you save it.</p>
     <form id="ai-kf" class="fgrid" style="margin-top:12px" novalidate autocomplete="off"><label class="wide">${ai.own?'Replace with a new key':'API key'}<input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
     <div class="actions wide"><button class="btn solid" type="submit" id="ai-ksave">Check and save key</button>${ai.own?`<button type="button" class="btn ghost danger" id="ai-kdel">${ai.server?'Remove my key and use the app&#39;s key':'Remove my key'}</button>`:''}</div></form>
     <p class="note" id="ai-kmsg" aria-live="polite" style="margin:8px 0 0"></p></div>`:''}</section>`;
@@ -965,6 +1013,7 @@ function aiWatch(form){ form.addEventListener('input',e=>{ if(!e.isTrusted) retu
   form.addEventListener('change',e=>{ if(e.isTrusted&&e.target.matches('select')){ e.target.dataset.user='1'; e.target.classList.remove('filled'); } }); }
 function settings(){
   return `${head('Settings','Settings','')}
+  <section class="panel"><div class="setrow" style="align-items:center;flex-wrap:wrap"><div style="min-width:0;flex:1 1 240px"><h3>How to use the app</h3><p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist)">The whole manual, step by step. It works with no signal. Look for the <b>?</b> on other screens too.</p></div><button type="button" class="btn solid" data-help="">Open the manual</button></div></section>
   ${syncPanel()}
   ${dataPanel()}
   ${safePanel()}
@@ -977,7 +1026,7 @@ function settings(){
     <div class="actions" style="align-self:end"><button type="button" class="btn solid" id="b-save">Save</button><button type="button" class="btn ghost" id="b-reset">Back to The Collection</button></div>
   </div>
   <div class="lockup" id="b-prev"></div></div></section>
-  <section class="panel"><h3>Cellars &amp; racks</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist)">Add each place you keep wine, whether that is one cellar or several. Then set up each rack to match the real one: rows, bottles per row, and how many deep. Diamond bins and wine walls can be added as a bin with a bottle count.</p>
+  <section class="panel">${helpH('h3','Cellars &amp; racks','racks','setting up racks')}<p class="note" style="margin:0;font-size:13px;color:var(--mist)">Add each place you keep wine, whether that is one cellar or several. Then set up each rack to match the real one: rows, bottles per row, and how many deep. Diamond bins and wine walls can be added as a bin with a bottle count.</p>
   ${CELLARS.map(c=>`<div class="cel"><div class="celh"><b>${esc(c.name)}</b><span class="celr"><span class="note">${c.place?esc(c.place)+' · ':''}${RACKS.filter(r=>r.cellar===c.id).reduce((a,r)=>a+cap(r),0)} bottle spaces</span><button class="btn ghost" data-editcellar="${esc(c.id)}">${multi()?'Rename or delete':'Rename'}</button></span></div>
     ${RACKS.filter(r=>r.cellar===c.id).map(r=>`<div class="rk"><div style="min-width:0"><div class="rkn">${esc(r.label)}</div><div class="note">${r.type==='bin'?`Bin · holds ${r.capacity}`:`${r.rows} rows × ${r.slots} per row${dep(r)>1?` × ${dep(r)} deep`:''} · ${cap(r)} bottles`} · for ${r.for.length===5?'any wine':r.for.join(', ').toLowerCase()}</div></div><button class="btn ghost" data-rack="${r.id}">Edit</button></div>`).join('')}
     <button class="addrack" data-newrack="${esc(c.id)}">+ Add a rack</button></div>`).join('')}
@@ -1092,7 +1141,7 @@ function rackEditor(id, cellarId){
   const layer=$('#layer');
   layer.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="re-t">
     <button class="close" id="re-x">Close</button>
-    <div><div class="eyebrow">${isNew?'New rack':'Edit rack'}</div><h2 id="re-t" style="font-size:30px;margin-top:4px">${isNew?'Add a rack':esc(d.label)}</h2></div>
+    <div><div class="eyebrow">${isNew?'New rack':'Edit rack'}</div>${helpH('h2',isNew?'Add a rack':esc(d.label),'racks','setting up a rack',' id="re-t" style="font-size:30px;margin-top:4px"')}</div>
     <form id="rf" novalidate style="gap:16px">
       <label>Name<input id="r-name" value="${esc(d.label)}" placeholder="e.g. Rack A · Reds, left wall"></label>
       ${cellarField('r-cellar',d.cellar)}
@@ -1178,7 +1227,7 @@ function add(){
   const boxIds=[...new Set(wines.filter(w=>w.qty>0&&w.loc.type==='box').map(w=>w.loc.box))];
   const cur=(CELLARS.some(c=>c.id===draft.cellar)&&draft.cellar)||homeCellar();
   const st=draft.step||1;
-  return `${head('Add bottles','Add to the cellar','')}
+  return `${head('Add bottles','Add to the cellar','',['add','adding bottles'])}
   <ol class="stepper" aria-label="Steps">${['Photograph','Check the details','Place it'].map((t,i)=>`<li data-s="${i+1}" ${st===i+1?'aria-current="step"':''} class="${st>i+1?'done':''}"><span>${i+1}</span>${t}</li>`).join('')}</ol>
   <form id="addf" novalidate>
    <div class="pane" data-pane="1" ${st===1?'':'hidden'}>
@@ -1502,7 +1551,7 @@ function exampleNote(){ if(!meta.example||state.view!=='cellar') return; const v
 
 function dataPanel(){
   const n=wines.reduce((a,w)=>a+w.qty,0)+spirits.reduce((a,x)=>a+x.qty,0);
-  return `<section class="panel"><h3>Your cellar data</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Everything is saved on this device, and works with no signal. ${n} bottles are saved here${meta.savedAt?`, last saved ${new Date(meta.savedAt).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}. Make a backup now and then, and keep it somewhere safe such as iCloud Drive. </p>
+  return `<section class="panel">${helpH('h3','Your cellar data','safe','backups')}<p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Everything is saved on this device, and works with no signal. ${n} bottles are saved here${meta.savedAt?`, last saved ${new Date(meta.savedAt).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}. Make a backup now and then, and keep it somewhere safe such as iCloud Drive. </p>
   <div class="datarow"><button type="button" class="btn solid" id="d-backup">Make a backup</button><label class="btn" for="d-restore">Restore a backup</label><input id="d-restore" class="vh" type="file" accept=".json,application/json"><button type="button" class="btn ghost danger" id="d-fresh">${meta.example?'Start fresh':'Clear all bottles'}</button></div>
   <p class="note" id="d-msg" aria-live="polite" style="margin:10px 0 0"></p></section>`;
 }
@@ -1534,7 +1583,7 @@ function remindPart(){
   else if(Notification.permission==='denied') st='Notifications are blocked for this app. To allow them, open your phone&#39;s Settings, find <b>Notifications</b>, then this app.';
   else if(remind.on){ st=`<b style="color:var(--cream)">On for this device.</b> ${now}`; btns='<button type="button" class="btn" id="rm-test">Send a test</button><button type="button" class="btn ghost danger" id="rm-off">Turn off</button>'; }
   else { st=now; btns='<button type="button" class="btn solid" id="rm-on">Turn on reminders</button>'; }
-  return `<div style="border-top:1px solid var(--line);padding-top:14px" id="rm-part"><h3 style="font-size:20px">Drink-soon reminders</h3><p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">On the 1st of each month at 8 AM, this phone shows a notification listing the wines past their best, or whose drinking window ends this year or next. Nothing is sent when there is nothing to drink. When the app opens, a Drink soon note also appears on the Cellar page.</p>
+  return `<div style="border-top:1px solid var(--line);padding-top:14px" id="rm-part">${helpH('h3','Drink-soon reminders','reminders','drink-soon reminders',' style="font-size:20px"')}<p class="note" style="margin:6px 0 0;font-size:13px;color:var(--mist);max-width:62ch">On the 1st of each month at 8 AM, this phone shows a notification listing the wines past their best, or whose drinking window ends this year or next. Nothing is sent when there is nothing to drink. When the app opens, a Drink soon note also appears on the Cellar page.</p>
     <p class="note" style="margin:10px 0 0">${st}</p>${btns?`<div class="datarow">${btns}</div>`:''}<p class="note" id="rm-msg" aria-live="polite" style="margin:8px 0 0">${remind.msg}</p></div>`;
 }
 const u8=s=>{ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); };
@@ -1556,12 +1605,12 @@ function bindRemind(){ const msg=t=>{ remind.msg=t; const m=$('#rm-msg'); if(m) 
 }
 const fmtDay=t=>new Date(t).toLocaleString('en-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 function safePanel(){
-  if(!sync.token) return `<section class="panel" id="safe-panel"><h3>Online back-ups &amp; reminders</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Connect this device under <b>Sync between devices</b> above, and the cellar is backed up online every night, photos included. You can then also turn on a monthly reminder of the wines to drink soon.</p></section>`;
+  if(!sync.token) return `<section class="panel" id="safe-panel">${helpH('h3','Online back-ups &amp; reminders','safe','online back-ups')}<p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Connect this device under <b>Sync between devices</b> above, and the cellar is backed up online every night, photos included. You can then also turn on a monthly reminder of the wines to drink soon.</p></section>`;
   const b=safe.backups, last=b[0];
   const st=!safe.loaded?'Checking…':safe.err?`<span class="danger-note">${esc(safe.err)}</span>`:!safe.enabled?'Online back-ups are not switched on for this cellar&#39;s server yet.'
     :last?`<b style="color:var(--cream)">Last back-up ${fmtDay(last.made||last.date)}</b>, with ${plural(last.bottles,'bottle','bottles')}. ${plural(b.length,'back-up is','back-ups are')} kept.${safe.waiting?` ${plural(safe.waiting,'photo is','photos are')} still being copied and will follow over the next nights.`:''}`
     :'No back-up yet. The first one is made tonight, or tap Back up now.';
-  return `<section class="panel" id="safe-panel"><h3>Online back-ups</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Every night your cellar, notes and photos are copied to separate, safe storage. The last 30 back-ups are kept, plus one from each month for two years. If something goes wrong, restore one here and every connected device follows.</p>
+  return `<section class="panel" id="safe-panel">${helpH('h3','Online back-ups','safe','online back-ups')}<p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Every night your cellar, notes and photos are copied to separate, safe storage. The last 30 back-ups are kept, plus one from each month for two years. If something goes wrong, restore one here and every connected device follows.</p>
     <p class="note" id="bk-msg" aria-live="polite" style="margin:0">${st}</p>
     ${safe.enabled?`<div class="datarow" style="margin-top:0"><button type="button" class="btn solid" id="bk-now">Back up now</button></div>
     ${b.length?`<details id="bk-list"><summary class="note" style="cursor:pointer">Restore an online back-up</summary><p class="note" style="margin:8px 0">Restoring replaces the cellar on all your devices with the one from that day. Make a back-up first if you might want today&#39;s back.</p><div style="display:flex;flex-direction:column;gap:8px">${b.map(x=>`<div class="rk"><div style="min-width:0"><div class="rkn">${new Date(x.date+'T12:00:00Z').toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</div><div class="note">${plural(x.bottles,'bottle','bottles')} · ${plural(x.wines,'wine','wines')}${x.spirits?`, ${plural(x.spirits,'spirit','spirits')}`:''}</div></div><button type="button" class="btn ghost" data-bkrestore="${esc(x.date)}">Restore</button></div>`).join('')}</div></details>`:''}`:''}
@@ -1682,11 +1731,11 @@ function syncStatus(){ return syncing?'Syncing now…':sync.error==='offline'?'N
 function guessName(){ const u=navigator.userAgent; if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)) return 'iPad'; if(/iPhone/.test(u)) return 'iPhone'; if(/Android/.test(u)) return 'Android phone'; if(/Macintosh/.test(u)) return 'Mac'; if(/Windows/.test(u)) return 'Windows computer'; return 'This device'; }
 async function forgetDevice(msg){ sync={token:null,device:null,name:'',cursor:0,hashes:{},last:null,error:msg||''}; ai.own=false; ai.hint=''; ai.updated=''; aiKeep(); pairCode=null; await saveSync(); syncNote(); if(state.view==='settings') _render(); }
 function syncPanel(){
-  if(!sync.token) return `<section class="panel" id="sync-panel"><h3>Sync between devices</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Keep your iPhone, iPad and Mac in step, with a copy of the cellar kept safe online as a backup. For your first device, enter the invite code you were given. For another device, enter the code shown on a device that is already connected.</p>
+  if(!sync.token) return `<section class="panel" id="sync-panel">${helpH('h3','Sync between devices',sync.token?'devices':'connect','connecting devices')}<p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">Keep your iPhone, iPad and Mac in step, with a copy of the cellar kept safe online as a backup. For your first device, enter the invite code you were given. For another device, enter the code shown on a device that is already connected.</p>
     ${sync.error?`<p class="note danger-note" style="margin:10px 0 0">${esc(sync.error)}</p>`:''}
     <form id="s-join" class="fgrid" style="margin-top:14px" novalidate><label>Invite code or device code<input id="s-code" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><label>Name for this device<input id="s-name" maxlength="40" value="${esc(guessName())}"></label>
     <div class="actions wide"><button class="btn solid" type="submit" id="s-go">Connect this device</button></div></form><p class="note" id="s-msg" aria-live="polite" style="margin:10px 0 0"></p></section>`;
-  return `<section class="panel" id="sync-panel"><h3>Sync between devices</h3><p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">This device is connected as <b style="color:var(--cream)">${esc(sync.name)}</b>. Changes made here appear on your other devices, and theirs appear here. <span id="s-status">${syncStatus()}</span></p>
+  return `<section class="panel" id="sync-panel">${helpH('h3','Sync between devices',sync.token?'devices':'connect','connecting devices')}<p class="note" style="margin:0;font-size:13px;color:var(--mist);max-width:62ch">This device is connected as <b style="color:var(--cream)">${esc(sync.name)}</b>. Changes made here appear on your other devices, and theirs appear here. <span id="s-status">${syncStatus()}</span></p>
     <div class="datarow"><button type="button" class="btn solid" id="s-now">Sync now</button><button type="button" class="btn" id="s-pair">Add another device</button></div>
     <div id="s-code-out">${pairCode?pairBox():''}</div>
     <details id="s-devs" style="margin-top:14px"><summary class="note" style="cursor:pointer">Connected devices</summary><div id="s-list" class="note" style="margin-top:8px">Loading…</div></details>
@@ -1724,7 +1773,7 @@ async function boot(){
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   render(); syncNote(); syncSoon(200); aiCheck();
 }
-if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.go==='drink') go('drink'); });
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.go==='drink'){ helpClose(); go('drink'); } });
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 boot();
 })();

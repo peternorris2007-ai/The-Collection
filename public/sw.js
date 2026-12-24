@@ -1,9 +1,10 @@
 // The Collection: offline support.
 // The app itself is kept on the device so it opens in a cellar with no signal.
 // Cellar data is not handled here; it lives in IndexedDB on the device.
-const VERSION = 'tc-v12';
+const VERSION = 'tc-v13';
 const SHELL = [
   './',
+  'help.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',
@@ -11,8 +12,17 @@ const SHELL = [
   'icons/apple-touch-icon.png',
   'icons/favicon-32.png'
 ];
+// The manual's pictures (used in help.js). A missing one must not stop the app itself from installing.
+const HELP = [
+  'sync-off', 'sync-code', 'mock-safari', 'mock-icon', 'mock-share', 'mock-add', 'mock-home',
+  'rack-edit', 'add-1', 'add-2', 'add-3', 'bottle', 'drink-list', 'edit-1',
+  'edit-2', 'spirits', 'dinner', 'overview', 'overview-value', 'move-1', 'move-2',
+  'move-3', 'move-4', 'across-1', 'across-2', 'across-3', 'backups', 'own-backup',
+  'soon-note', 'remind-off', 'remind-on', 'key-before', 'key-after', 'ai-filled'
+].map(n => `help/${n}.webp`);
 
 self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(HELP.map(u => c.add(u)))));
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
