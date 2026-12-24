@@ -26,14 +26,14 @@
 //   Every night the cron trigger copies each changed cellar to the R2 bucket bound as BACKUPS.
 //   /api/backups lists them, makes one now, and returns one for restoring on a device.
 //
-// Drink-soon reminders (src/reminders.js)
-//   GET /api/reminders, with a reminder key made in Settings, returns the wines to drink soon and a
-//   ready-made email. Peter's n8n calls it on a schedule and sends the email.
+// Drink-soon reminders (src/reminders.js, src/push.js)
+//   A device can turn on a monthly phone notification (/api/reminders/push). On the 1st of each
+//   month the cron trigger sends it, with Web Push, when there are wines to drink soon.
 
 import { readLabel, labelKeyGet, labelKeyPut, labelKeyDelete } from './label.js';
 import { pairFood } from './pair.js';
 import { BACKUP_SCHEMA, backupAll, backupsList, backupNow, backupGet, backupPhoto } from './backup.js';
-import { REMINDER_SCHEMA, reminders, reminderKeyGet, reminderKeyMake, reminderKeyDelete } from './reminders.js';
+import { REMINDER_SCHEMA, monthlyReminders, pushStatus, pushOn, pushOff, pushTest } from './reminders.js';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
@@ -41,6 +41,7 @@ const PAIR_MINUTES = 10;
 const PULL_LIMIT = 500;
 const MAX_PUSH = 500;
 const MAX_PHOTO = 4 * 1024 * 1024;
+const MONTHLY_CRON = '0 6 1 * *'; // 1st of the month, 08:00 in South Africa
 const KINDS = new Set(['wine', 'spirit', 'rack', 'cellar', 'box', 'brand']);
 
 const SCHEMA = [
@@ -73,11 +74,12 @@ export default {
     }
   },
 
-  // Nightly back-ups (the cron schedule is in wrangler.jsonc)
+  // Cron triggers (schedules in wrangler.jsonc): nightly back-ups, and the monthly reminder
   async scheduled(event, env, ctx) {
     if (!env.DB) return;
     await ensureSchema(env);
-    ctx.waitUntil(backupAll(env));
+    if (event.cron === MONTHLY_CRON) ctx.waitUntil(monthlyReminders(env));
+    else ctx.waitUntil(backupAll(env));
   },
 };
 
@@ -90,7 +92,6 @@ async function route(request, env, url) {
   const p = url.pathname.replace(/\/+$/, '');
   if (m === 'GET' && p === '/api/status') return json({ ok: true, invites: !!env.INVITE_CODE, labels: !!env.ANTHROPIC_API_KEY });
   if (m === 'POST' && p === '/api/join') return join(request, env);
-  if (m === 'GET' && p === '/api/reminders') return reminders(request, env, url, { json, sha256, HttpError });
 
   const me = await auth(request, env);
   if (m === 'POST' && p === '/api/pair') return pair(env, me);
@@ -103,11 +104,12 @@ async function route(request, env, url) {
   }
   const bk = p.match(/^\/api\/backups\/(\d{4}-\d{2}-\d{2})$/);
   if (bk && m === 'GET') return backupGet(env, me, bk[1], { HttpError });
-  if (p === '/api/reminders/key') {
-    if (m === 'GET') return reminderKeyGet(env, me, { json });
-    if (m === 'POST') return reminderKeyMake(env, me, { json, sha256, randomToken });
-    if (m === 'DELETE') return reminderKeyDelete(env, me, { json });
+  if (p === '/api/reminders/push') {
+    if (m === 'GET') return pushStatus(env, me, { json });
+    if (m === 'PUT') return pushOn(request, env, me, url, { body, json, HttpError });
+    if (m === 'DELETE') return pushOff(request, env, me, { body, json });
   }
+  if (m === 'POST' && p === '/api/reminders/test') return pushTest(env, me, { json });
   if (p === '/api/label/key') {
     if (m === 'GET') return labelKeyGet(env, me, { json });
     if (m === 'PUT') return labelKeyPut(request, env, me, { body, json, HttpError });
