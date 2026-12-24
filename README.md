@@ -82,11 +82,21 @@ The **Overview** tab (formerly Value) shows what the collection is made of: by s
 
 Every change merged into `main` goes live automatically.
 
+## The manual
+
+**Settings → Open the manual** shows how to use the app, one page per topic, and the **?** buttons on other screens open it at the right page. It opens over the current screen, so a half-filled form is still there when it closes, and it works offline.
+
+- The pages are in `public/help.js`. A **?** button is any button with `data-help="page id"`; `helpH()` in `index.html` puts one next to a heading.
+- Pictures are WebP files in `public/help/`, 640 px wide, taken from the example cellar. A new picture must also be added to the `HELP` list in `public/sw.js` so it is kept for offline use.
+- When a feature changes, update its page in the same pull request.
+
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `public/index.html` | The whole app: layout, styles and code |
+| `public/help.js` | The manual shown inside the app, one entry per page |
+| `public/help/` | The manual's pictures |
 | `public/sw.js` | Keeps a copy of the app on the device so it opens offline |
 | `public/manifest.webmanifest` | Name, colours and icons for installing to the home screen |
 | `public/icons/` | App icons (the gold bottle with the "C" label) |
@@ -100,7 +110,7 @@ Every change merged into `main` goes live automatically.
 | `package.json` | The Anthropic library used by the label reader (Cloudflare installs it when it builds) |
 | `wrangler.jsonc` | Cloudflare settings: the app folder, the sync service, the database, the back-up bucket and the nightly schedule |
 
-When `index.html` changes in a way that should reach installed devices promptly, raise `VERSION` in `public/sw.js`. Installed apps pick up the new version the next time they are opened online, and show it the time after.
+When `index.html` or the manual changes in a way that should reach installed devices promptly, raise `VERSION` in `public/sw.js`. Installed apps pick up the new version the next time they are opened online, and show it the time after.
 
 ## Plans
 
