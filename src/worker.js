@@ -254,6 +254,10 @@ async function devices(env, me) {
 }
 
 async function deviceRemove(env, me, id) {
-  await env.DB.prepare('DELETE FROM devices WHERE id = ? AND account = ?').bind(id, me.account).run();
+  // Its reminders stop with it
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM push_subs WHERE device = ? AND account = ?').bind(id, me.account),
+    env.DB.prepare('DELETE FROM devices WHERE id = ? AND account = ?').bind(id, me.account),
+  ]);
   return json({ ok: true });
 }

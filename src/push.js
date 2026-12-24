@@ -86,10 +86,10 @@ export async function sendPush(env, sub, message, subject) {
   return 'ok';
 }
 
-// Send to every device of one account that turned reminders on
+// Send to every device of one account that turned reminders on and is still connected
 export async function pushToAccount(env, account, message) {
   const subject = (await env.DB.prepare(`SELECT v FROM app_settings WHERE k = 'origin'`).first())?.v || 'mailto:noreply@example.com';
-  const subs = (await env.DB.prepare('SELECT endpoint, p256dh, auth FROM push_subs WHERE account = ?').bind(account).all()).results || [];
+  const subs = (await env.DB.prepare('SELECT endpoint, p256dh, auth FROM push_subs WHERE account = ?1 AND device IN (SELECT id FROM devices WHERE account = ?1)').bind(account).all()).results || [];
   const out = { ok: 0, gone: 0, failed: 0 };
   for (const s of subs) {
     let r = 'failed';
