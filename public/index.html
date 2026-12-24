@@ -1539,7 +1539,7 @@ function remindPart(){
 }
 const u8=s=>{ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); };
 async function remindLoad(){ if(!sync.token||!pushOK()) return; try{ const j=await api('/api/reminders/push'); remind.key=j.key;
-  const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription(); remind.on=!!sub&&Notification.permission==='granted'; }catch(e){} }
+  const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription(); remind.on=!!sub&&!!j.on&&Notification.permission==='granted'; }catch(e){} }
 function remindRedraw(){ const el=$('#rm-part'); if(el){ el.outerHTML=remindPart(); bindRemind(); } }
 function bindRemind(){ const msg=t=>{ remind.msg=t; const m=$('#rm-msg'); if(m) m.innerHTML=t; };
   const on=$('#rm-on'); if(on) on.addEventListener('click',async()=>{ on.disabled=true; msg('Asking your phone…');

@@ -60,8 +60,8 @@ const validSub = s => s && typeof s.endpoint === 'string' && /^https:\/\//.test(
 
 export async function pushStatus(env, me, { json }) {
   const { pub } = await vapidKeys(env);
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subs WHERE account = ?').bind(me.account).first();
-  return json({ key: pub, devices: n ? n.n : 0 });
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n, SUM(device = ?2) AS mine FROM push_subs WHERE account = ?1 AND device IN (SELECT id FROM devices WHERE account = ?1)').bind(me.account, me.device).first();
+  return json({ key: pub, devices: n ? n.n : 0, on: !!(n && n.mine) });
 }
 
 export async function pushOn(request, env, me, url, { body, json, HttpError }) {
